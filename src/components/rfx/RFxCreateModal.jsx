@@ -9,6 +9,7 @@ import {
   Check,
   Pencil,
   Paperclip,
+  DownloadCloud,
 } from "lucide-react";
 
 import { useAuth } from "@/services/context/app.context";
@@ -21,6 +22,7 @@ import {
   getSpendCategoryChoices,
   getUnitOfMeasureChoices,
 } from "@/services/api/choices.service";
+import { getSubCategoryChoices } from "@/services/api/companies.service";
 import { getRegionChoices } from "@/services/api/waitlist.service";
 import { getDistrictChoices } from "@/services/api/transporters.service";
 import { normalizeChoices } from "@/utils/choices";
@@ -56,11 +58,21 @@ const SPEND_CATEGORIES = [
   { value: "logistics", label: "Logistics" },
   { value: "professional_services", label: "Professional Services" },
 ];
+// Doc labels for the three RFx types (backend values: information/quotation/
+// proposal — displayed as RFI/RFQ/RFP per the design docs).
+const RFX_TYPE_LABELS = {
+  information: "RFI — Request for Information",
+  quotation: "RFQ — Request for Quotation",
+  proposal: "RFP — Request for Proposal",
+};
+const relabelRfxTypes = (opts) =>
+  opts.map((o) => ({ ...o, label: RFX_TYPE_LABELS[o.value] || o.label }));
+
 // Fallback only — the live list comes from GET rfx/type-choices/.
 const TYPES = [
-  { value: "information", label: "Information" },
-  { value: "quotation", label: "Quotation" },
-  { value: "proposal", label: "Proposal" },
+  { value: "information", label: RFX_TYPE_LABELS.information },
+  { value: "quotation", label: RFX_TYPE_LABELS.quotation },
+  { value: "proposal", label: RFX_TYPE_LABELS.proposal },
 ];
 // Fallback only — the live list comes from GET method-choices/.
 const METHODS = [
@@ -234,6 +246,8 @@ const initialValues = (unit) => ({
   method: "general sourcing",
   procedure: "open",
   spend_category: "construction",
+  sub_category: "",
+  classification_code: "",
   procurement_type: "product",
   priority: "non urgent",
   do_delivery: NO_DELIVERY, // null or "self" (see utils/delivery)
@@ -276,6 +290,9 @@ export default function RFxCreateModal({ open, onOpenChange, onCreated }) {
   const [regionChoices, setRegionChoices] = useState([]);
   const [districtChoices, setDistrictChoices] = useState([]);
   const [districtLoading, setDistrictLoading] = useState(false);
+  const [subCategoryChoices, setSubCategoryChoices] = useState([]);
+  const [subCategoryLoading, setSubCategoryLoading] = useState(false);
+  const [templateLoading, setTemplateLoading] = useState(false);
 
   const set = (patch) => setValues((v) => ({ ...v, ...patch }));
   const setItem = (i, patch) =>
@@ -391,7 +408,7 @@ export default function RFxCreateModal({ open, onOpenChange, onCreated }) {
     getRfxTypeChoices()
       .then((data) => {
         if (cancelled) return;
-        const opts = normalizeChoices(data);
+        const opts = relabelRfxTypes(normalizeChoices(data));
         if (opts.length) {
           setTypeChoices(opts);
           setValues((v) =>
@@ -461,6 +478,37 @@ export default function RFxCreateModal({ open, onOpenChange, onCreated }) {
       cancelled = true;
     };
   }, [values.region]);
+
+  // Sub-categories depend on the master procurement category (spend_category),
+  // mirroring the supplier profile's industry → sub-category pairing.
+  useEffect(() => {
+    if (!open || !values.spend_category) {
+      setSubCategoryChoices([]);
+      return;
+    }
+    let cancelled = false;
+    setSubCategoryLoading(true);
+    getSubCategoryChoices("supplier", values.spend_category)
+      .then((d) => {
+        if (cancelled) return;
+        const opts = normalizeChoices(d);
+        setSubCategoryChoices(opts);
+        setValues((v) =>
+          !v.sub_category || opts.some((o) => o.value === v.sub_category)
+            ? v
+            : { ...v, sub_category: "" },
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setSubCategoryChoices([]);
+      })
+      .finally(() => {
+        if (!cancelled) setSubCategoryLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, values.spend_category]);
 
   const reset = () => {
     setValues(initialValues(defaultUnit(unitChoices)));
@@ -561,6 +609,34 @@ export default function RFxCreateModal({ open, onOpenChange, onCreated }) {
   };
   const back = () => setStep((s) => Math.max(s - 1, 0));
 
+  // Auto-load the evaluation template for the selected master procurement
+  // category (from the Evaluation Templates management page).
+  const loadCategoryTemplate = async () => {
+    setTemplateLoading(true);
+    try {
+      const { data } = await authAxios.get("evaluation-templates/load/", {
+        params: { spend_category: values.spend_category, event_type: "rfx" },
+      });
+      const criteria = (data?.criteria || []).map((c) => ({
+        name: c.name,
+        weight: c.weight != null ? String(c.weight) : "",
+        mandatory: Boolean(c.mandatory),
+        scoring_method: c.scoring_method || "manual",
+        minimum_score: c.minimum_score != null ? String(c.minimum_score) : "",
+      }));
+      if (criteria.length) {
+        setValues((v) => ({ ...v, evaluation_criteria: criteria }));
+        toast.success(`Loaded evaluation template "${data.name}".`);
+      } else {
+        toast.error("The template has no criteria.");
+      }
+    } catch {
+      toast.error("No evaluation template found for this category.");
+    } finally {
+      setTemplateLoading(false);
+    }
+  };
+
   const submit = async () => {
     if (!validateStep()) return;
     setLoading(true);
@@ -574,6 +650,8 @@ export default function RFxCreateModal({ open, onOpenChange, onCreated }) {
         "method",
         "procedure",
         "spend_category",
+        "sub_category",
+        "classification_code",
         "procurement_type",
         "priority",
         "delivery_address",
@@ -733,10 +811,13 @@ export default function RFxCreateModal({ open, onOpenChange, onCreated }) {
                 />
               </div>
               <div>
-                <label className={labelClass}>Spend category</label>
+                <label className={labelClass}>
+                  Master procurement category{" "}
+                  <span className="text-destructive">*</span>
+                </label>
                 <Select
                   value={values.spend_category}
-                  onValueChange={(v) => set({ spend_category: v })}
+                  onValueChange={(v) => set({ spend_category: v, sub_category: "" })}
                 >
                   <SelectTrigger className="h-10 w-full">
                     <SelectValue />
@@ -749,6 +830,52 @@ export default function RFxCreateModal({ open, onOpenChange, onCreated }) {
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+              <div>
+                <label className={labelClass}>Sub-category</label>
+                <Select
+                  value={values.sub_category || undefined}
+                  onValueChange={(v) => set({ sub_category: v })}
+                  disabled={!values.spend_category}
+                >
+                  <SelectTrigger className="h-10 w-full">
+                    <SelectValue
+                      placeholder={
+                        !values.spend_category
+                          ? "Select a category first"
+                          : subCategoryLoading
+                            ? "Loading sub-categories…"
+                            : "Select a sub-category"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {subCategoryLoading && !subCategoryChoices.length ? (
+                      <div className="flex items-center justify-center py-2 text-sm">
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading…
+                      </div>
+                    ) : subCategoryChoices.length ? (
+                      subCategoryChoices.map((o) => (
+                        <SelectItem key={o.value} value={o.value}>
+                          {o.label}
+                        </SelectItem>
+                      ))
+                    ) : (
+                      <div className="py-2 text-center text-sm text-muted-foreground">
+                        No sub-categories available
+                      </div>
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className={labelClass}>Classification code</label>
+                <Input
+                  value={values.classification_code}
+                  onChange={(e) => set({ classification_code: e.target.value })}
+                  placeholder="UNSPSC or internal code"
+                  maxLength={64}
+                />
               </div>
               <div>
                 <label className={labelClass}>Type</label>
@@ -1492,9 +1619,26 @@ export default function RFxCreateModal({ open, onOpenChange, onCreated }) {
                   </div>
 
                   <div className="space-y-3">
-                    <p className="text-sm font-medium">
-                      Evaluation criteria (weights must total 100%)
-                    </p>
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm font-medium">
+                        Evaluation criteria (weights must total 100%)
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={loadCategoryTemplate}
+                        disabled={templateLoading || !values.spend_category}
+                        className="gap-1.5"
+                      >
+                        {templateLoading ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <DownloadCloud className="h-3.5 w-3.5" />
+                        )}
+                        Load category template
+                      </Button>
+                    </div>
                     {values.evaluation_criteria.map((c, i) => (
                       <div
                         key={i}
@@ -1603,9 +1747,14 @@ export default function RFxCreateModal({ open, onOpenChange, onCreated }) {
                       {values.description || "—"}
                     </span>
                   </ReviewRow>
-                  <ReviewRow label="Spend category">
+                  <ReviewRow label="Master procurement category">
                     {labelFor(spendCategoryChoices, values.spend_category)}
                   </ReviewRow>
+                  {values.sub_category && (
+                    <ReviewRow label="Sub-category">
+                      {labelFor(subCategoryChoices, values.sub_category)}
+                    </ReviewRow>
+                  )}
                   <ReviewRow label="Type">
                     {labelFor(typeChoices, values.type)}
                   </ReviewRow>

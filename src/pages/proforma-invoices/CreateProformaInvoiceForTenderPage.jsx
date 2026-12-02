@@ -5,6 +5,7 @@ const CreateProformaInvoiceForTenderPage = () => (
     mode="tender"
     allowedRole="sales manager"
     heading="Proforma invoice for tender"
+    hasItems
     defaultDescription="Tender response"
   />
 );

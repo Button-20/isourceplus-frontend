@@ -106,6 +106,7 @@ import DeliveryNotesPage from "./pages/delivery-notes/DeliveryNotesPage";
 import DisputesPage from "./pages/disputes/DisputesPage";
 import TicketDetailPage from "./pages/support/TicketDetailPage";
 import ClientsPage from "./pages/clients/ClientsPage";
+import EvaluationTemplatesPage from "./pages/evaluation-templates/EvaluationTemplatesPage";
 import { FaqPage } from "./pages/public/FaqPage";
 import FeedbackPage from "./pages/feedback/FeedbackPage";
 import SecurityPage from "./pages/security/SecurityPage";
@@ -296,6 +297,7 @@ const fullRoutes = [
       // Helpdesk: the user's support tickets (my-tickets/) and one ticket.
       { path: "support", element: <SupportPage /> },
       { path: "notifications", element: <NotificationsPage /> },
+      { path: "evaluation-templates", element: <EvaluationTemplatesPage /> },
       { path: "feedback", element: <FeedbackPage /> },
       { path: "messages", element: <MessagesPage /> },
       { path: "messages/:conversationId", element: <ConversationPage /> },

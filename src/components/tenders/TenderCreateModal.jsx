@@ -8,6 +8,8 @@ import {
   ArrowRight,
   Check,
   Paperclip,
+  Users,
+  DownloadCloud,
 } from "lucide-react";
 
 import { useAuth } from "@/services/context/app.context";
@@ -31,6 +33,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getRegionChoices } from "@/services/api/waitlist.service";
 import { getDistrictChoices } from "@/services/api/transporters.service";
+import { getSubCategoryChoices } from "@/services/api/companies.service";
 import {
   getMethodChoices,
   getPriorityChoices,
@@ -94,7 +97,20 @@ const UNITS = [
   { value: "gal", label: "Gallon (gal)" },
 ];
 
-const STEPS = ["Details", "Reach", "Items", "Commercial", "Evaluation", "Attachments", "Review"];
+// Doc-aligned wizard sections (the design doc's "Sections" = these steps).
+const STEPS = [
+  "Information",
+  "Classification",
+  "Requirement",
+  "Items",
+  "Eligibility",
+  "Commercial",
+  "Delivery",
+  "Evaluation",
+  "Documents",
+  "Suppliers",
+  "Review",
+];
 const REVIEW_STEP = STEPS.length - 1;
 const labelClass = "mb-1 block text-sm font-medium text-foreground";
 
@@ -162,6 +178,7 @@ const defaultUnit = (opts) =>
 const emptyItem = (unit = "pc") => ({
   name: "",
   description: "",
+  technical_specification: "",
   unit_of_measure: unit,
   quantity: 1,
   discount: "",
@@ -175,6 +192,8 @@ const initialValues = (unit) => ({
   description: "",
   note: "",
   spend_category: "construction",
+  sub_category: "",
+  classification_code: "",
   type: "nct",
   procedure: "open",
   method: "general sourcing",
@@ -202,6 +221,7 @@ const initialValues = (unit) => ({
   start_datetime: new Date().toISOString().slice(0, 16),
   submission_datetime: new Date().toISOString().slice(0, 16),
   delivery_deadline: new Date().toISOString().slice(0, 16),
+  delivery_address: "",
   is_approved: true,
   region: "",
   district: "",
@@ -224,6 +244,8 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
   const [regionLoading, setRegionLoading] = useState(false);
   const [districtChoices, setDistrictChoices] = useState([]);
   const [districtLoading, setDistrictLoading] = useState(false);
+  const [subCategoryChoices, setSubCategoryChoices] = useState([]);
+  const [subCategoryLoading, setSubCategoryLoading] = useState(false);
   const [unitChoices, setUnitChoices] = useState(UNITS);
   const [spendCategoryChoices, setSpendCategoryChoices] =
     useState(SPEND_CATEGORIES);
@@ -233,6 +255,7 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
   const [typeChoices, setTypeChoices] = useState(TENDER_TYPES);
   const [methodChoices, setMethodChoices] = useState(METHODS);
   const [procedureChoices, setProcedureChoices] = useState(PROCEDURES);
+  const [templateLoading, setTemplateLoading] = useState(false);
 
   // Backend enums (type, method, procedure, spend category, procurement type,
   // priority, unit) load when the dialog opens; each falls back to its
@@ -415,6 +438,37 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
     };
   }, [values.region]);
 
+  // Sub-categories depend on the master procurement category (spend_category),
+  // mirroring the supplier profile's industry → sub-category pairing.
+  useEffect(() => {
+    if (!open || !values.spend_category) {
+      setSubCategoryChoices([]);
+      return;
+    }
+    let cancelled = false;
+    setSubCategoryLoading(true);
+    getSubCategoryChoices("supplier", values.spend_category)
+      .then((d) => {
+        if (cancelled) return;
+        const opts = normalizeChoices(d);
+        setSubCategoryChoices(opts);
+        setValues((v) =>
+          !v.sub_category || opts.some((o) => o.value === v.sub_category)
+            ? v
+            : { ...v, sub_category: "" },
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setSubCategoryChoices([]);
+      })
+      .finally(() => {
+        if (!cancelled) setSubCategoryLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, values.spend_category]);
+
   const set = (patch) => setValues((v) => ({ ...v, ...patch }));
   const setItem = (i, patch) =>
     setValues((v) => {
@@ -475,16 +529,12 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
       }
     }
     if (step === 1 || runAll) {
-      if (!values.region) {
-        toast.error("Region is required");
-        return false;
-      }
-      if (!values.district) {
-        toast.error("District is required");
+      if (!values.spend_category) {
+        toast.error("Master procurement category is required");
         return false;
       }
     }
-    if (step === 2 || runAll) {
+    if (step === 3 || runAll) {
       if (!values.items.length) {
         toast.error("Add at least one item");
         return false;
@@ -500,7 +550,7 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
         }
       }
     }
-    if ((step === 4 || runAll) && values.evaluation_criteria.length) {
+    if ((step === 7 || runAll) && values.evaluation_criteria.length) {
       const weights = values.evaluation_criteria.reduce(
         (s, c) => s + (Number(c.weight) || 0),
         0,
@@ -510,7 +560,7 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
         return false;
       }
     }
-    if (step === 5 || runAll) {
+    if (step === 8 || runAll) {
       for (const a of values.attachments) {
         if (a.name && !a.file) {
           toast.error("Each named attachment needs a file");
@@ -522,6 +572,16 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
         }
       }
     }
+    if (step === 9 || runAll) {
+      if (!values.region) {
+        toast.error("Region is required");
+        return false;
+      }
+      if (!values.district) {
+        toast.error("District is required");
+        return false;
+      }
+    }
     return true;
   };
 
@@ -529,6 +589,34 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
     if (validateStep()) setStep((s) => Math.min(s + 1, STEPS.length - 1));
   };
   const back = () => setStep((s) => Math.max(s - 1, 0));
+
+  // Auto-load the evaluation template for the selected master procurement
+  // category (from the Evaluation Templates management page).
+  const loadCategoryTemplate = async () => {
+    setTemplateLoading(true);
+    try {
+      const { data } = await authAxios.get("evaluation-templates/load/", {
+        params: { spend_category: values.spend_category, event_type: "tender" },
+      });
+      const criteria = (data?.criteria || []).map((c) => ({
+        name: c.name,
+        weight: c.weight != null ? String(c.weight) : "",
+        mandatory: Boolean(c.mandatory),
+        scoring_method: c.scoring_method || "manual",
+        minimum_score: c.minimum_score != null ? String(c.minimum_score) : "",
+      }));
+      if (criteria.length) {
+        setValues((v) => ({ ...v, evaluation_criteria: criteria }));
+        toast.success(`Loaded evaluation template "${data.name}".`);
+      } else {
+        toast.error("The template has no criteria.");
+      }
+    } catch {
+      toast.error("No evaluation template found for this category.");
+    } finally {
+      setTemplateLoading(false);
+    }
+  };
 
   const submit = async () => {
     if (!validateStep()) return;
@@ -539,6 +627,8 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
         "title",
         "description",
         "spend_category",
+        "sub_category",
+        "classification_code",
         "type",
         "procedure",
         "method",
@@ -556,6 +646,7 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
         "retention",
         "advance_payment",
         "maximum_delivery_days",
+        "delivery_address",
       ].forEach((k) => data.append(k, values[k]));
       data.append("do_delivery", deliveryFormValue(values.do_delivery));
       data.append("start_datetime", toIso(values.start_datetime));
@@ -578,6 +669,11 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
         data.append(`items[${index}][name]`, item.name);
         if (item.description)
           data.append(`items[${index}][description]`, item.description);
+        if (item.technical_specification)
+          data.append(
+            `items[${index}][technical_specification]`,
+            item.technical_specification,
+          );
         data.append(`items[${index}][quantity]`, item.quantity);
         data.append(`items[${index}][unit_of_measure]`, item.unit_of_measure);
         if (item.discount !== "" && item.discount != null)
@@ -630,6 +726,9 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
     }
   };
 
+  const spendCategoryLabel = (value) =>
+    spendCategoryChoices.find((o) => o.value === value)?.label || value;
+
   return (
     <Dialog open={open} onOpenChange={close}>
       <DialogContent className="max-h-[90vh] overflow-y-auto font-montserrat sm:max-w-2xl">
@@ -641,7 +740,7 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
         </DialogHeader>
 
         {/* Stepper */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 overflow-x-auto">
           {STEPS.map((s, i) => (
             <div key={s} className="flex flex-1 items-center gap-2">
               <div
@@ -658,7 +757,7 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
               </div>
               <span
                 className={cn(
-                  "hidden text-xs font-medium sm:inline",
+                  "hidden whitespace-nowrap text-xs font-medium lg:inline",
                   i === step ? "text-foreground" : "text-muted-foreground",
                 )}
               >
@@ -695,42 +794,6 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
                   placeholder="Describe what this tender is for"
                   maxLength={2000}
                 />
-              </div>
-              <div>
-                <label className={labelClass}>Procurement type</label>
-                <Select
-                  value={values.procurement_type}
-                  onValueChange={(v) => set({ procurement_type: v })}
-                >
-                  <SelectTrigger className="h-10 w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {procurementTypeChoices.map((o) => (
-                      <SelectItem key={o.value} value={o.value}>
-                        {o.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className={labelClass}>Supplier market</label>
-                <Select
-                  value={values.spend_category}
-                  onValueChange={(v) => set({ spend_category: v })}
-                >
-                  <SelectTrigger className="h-10 w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {spendCategoryChoices.map((o) => (
-                      <SelectItem key={o.value} value={o.value}>
-                        {o.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
               </div>
               <div>
                 <label className={labelClass}>Tender Type</label>
@@ -805,6 +868,32 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
                 </Select>
               </div>
               <div>
+                <label className={labelClass}>Currency</label>
+                <Input
+                  value={values.currency}
+                  onChange={(e) => set({ currency: e.target.value })}
+                  maxLength={8}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Confidentiality level</label>
+                <Select
+                  value={values.confidentiality_level || undefined}
+                  onValueChange={(v) => set({ confidentiality_level: v })}
+                >
+                  <SelectTrigger className="h-10 w-full">
+                    <SelectValue placeholder="Select confidentiality" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CONFIDENTIALITY_LEVELS.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>
+                        {o.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
                 <label className={labelClass}>Start date</label>
                 <Input
                   type="datetime-local"
@@ -821,39 +910,36 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
                 />
               </div>
               <div>
-                <label className={labelClass}>Delivery</label>
-                <Select
-                  value={values.do_delivery}
-                  onValueChange={(v) => set({ do_delivery: v })}
-                >
-                  <SelectTrigger className="h-10 w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {DELIVERY_OPTIONS.map((o) => (
-                      <SelectItem key={o.value} value={o.value}>
-                        {o.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className={labelClass}>Delivery deadline</label>
+                <label className={labelClass}>Clarification deadline</label>
                 <Input
                   type="datetime-local"
-                  value={values.delivery_deadline}
-                  onChange={(e) => set({ delivery_deadline: e.target.value })}
+                  value={values.clarification_deadline}
+                  onChange={(e) => set({ clarification_deadline: e.target.value })}
                 />
               </div>
-              <div className="sm:col-span-2">
-                <label className={labelClass}>Note</label>
-                <Textarea
-                  rows={2}
-                  value={values.note}
-                  onChange={(e) => set({ note: e.target.value })}
-                  placeholder="Any additional notes"
-                  maxLength={500}
+              <div>
+                <label className={labelClass}>Offer validity (days)</label>
+                <Input
+                  type="number"
+                  min={1}
+                  value={values.offer_validity_period}
+                  onChange={(e) => set({ offer_validity_period: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Expected award date</label>
+                <Input
+                  type="date"
+                  value={values.expected_award_date}
+                  onChange={(e) => set({ expected_award_date: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Expected delivery date</label>
+                <Input
+                  type="date"
+                  value={values.expected_delivery_date}
+                  onChange={(e) => set({ expected_delivery_date: e.target.value })}
                 />
               </div>
               <div className="sm:col-span-2">
@@ -877,80 +963,91 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
           {step === 1 && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <p className="text-sm text-muted-foreground sm:col-span-2">
-                Define the location this tender reaches.
+                Classify this procurement. The master procurement category
+                determines which suppliers can see the tender.
               </p>
               <div>
                 <label className={labelClass}>
-                  Region <span className="text-destructive">*</span>
+                  Master procurement category{" "}
+                  <span className="text-destructive">*</span>
                 </label>
                 <Select
-                  value={values.region || undefined}
-                  onValueChange={(v) => set({ region: v, district: "" })}
+                  value={values.spend_category}
+                  onValueChange={(v) => set({ spend_category: v, sub_category: "" })}
+                >
+                  <SelectTrigger className="h-10 w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {spendCategoryChoices.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>
+                        {o.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className={labelClass}>Sub-category</label>
+                <Select
+                  value={values.sub_category || undefined}
+                  onValueChange={(v) => set({ sub_category: v })}
+                  disabled={!values.spend_category}
                 >
                   <SelectTrigger className="h-10 w-full">
                     <SelectValue
                       placeholder={
-                        regionLoading ? "Loading regions…" : "Select a region"
+                        !values.spend_category
+                          ? "Select a category first"
+                          : subCategoryLoading
+                            ? "Loading sub-categories…"
+                            : "Select a sub-category"
                       }
                     />
                   </SelectTrigger>
                   <SelectContent>
-                    {regionLoading ? (
+                    {subCategoryLoading && !subCategoryChoices.length ? (
                       <div className="flex items-center justify-center py-2 text-sm">
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />{" "}
-                        Loading…
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading…
                       </div>
-                    ) : regionChoices.length ? (
-                      regionChoices.map((r) => (
-                        <SelectItem key={r.value} value={r.value}>
-                          {r.label}
+                    ) : subCategoryChoices.length ? (
+                      subCategoryChoices.map((o) => (
+                        <SelectItem key={o.value} value={o.value}>
+                          {o.label}
                         </SelectItem>
                       ))
                     ) : (
                       <div className="py-2 text-center text-sm text-muted-foreground">
-                        No regions available
+                        No sub-categories available
                       </div>
                     )}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <label className={labelClass}>
-                  District <span className="text-destructive">*</span>
-                </label>
+                <label className={labelClass}>Classification code</label>
+                <Input
+                  value={values.classification_code}
+                  onChange={(e) => set({ classification_code: e.target.value })}
+                  placeholder="UNSPSC or internal code"
+                  maxLength={64}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Procurement type</label>
                 <Select
-                  value={values.district || undefined}
-                  onValueChange={(v) => set({ district: v })}
-                  disabled={!values.region}
+                  value={values.procurement_type}
+                  onValueChange={(v) => set({ procurement_type: v })}
                 >
                   <SelectTrigger className="h-10 w-full">
-                    <SelectValue
-                      placeholder={
-                        !values.region
-                          ? "Select a region first"
-                          : districtLoading
-                            ? "Loading districts…"
-                            : "Select a district"
-                      }
-                    />
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {districtLoading && !districtChoices.length ? (
-                      <div className="flex items-center justify-center py-2 text-sm">
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />{" "}
-                        Loading…
-                      </div>
-                    ) : districtChoices.length ? (
-                      districtChoices.map((d) => (
-                        <SelectItem key={d.value} value={d.value}>
-                          {d.label}
-                        </SelectItem>
-                      ))
-                    ) : (
-                      <div className="py-2 text-center text-sm text-muted-foreground">
-                        No districts available
-                      </div>
-                    )}
+                    {procurementTypeChoices.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>
+                        {o.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -958,6 +1055,24 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
           )}
 
           {step === 2 && (
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Define the business need and justification for this tender.
+              </p>
+              <div>
+                <label className={labelClass}>Business need &amp; justification</label>
+                <Textarea
+                  rows={5}
+                  value={values.note}
+                  onChange={(e) => set({ note: e.target.value })}
+                  placeholder="Describe the business need, objectives, expected outcomes and justification"
+                  maxLength={500}
+                />
+              </div>
+            </div>
+          )}
+
+          {step === 3 && (
             <div className="space-y-4">
               {values.items.map((item, i) => (
                 <div key={i} className="rounded-xl border border-border/70 p-4">
@@ -998,6 +1113,17 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
                           setItem(i, { description: e.target.value })
                         }
                         maxLength={500}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className={labelClass}>Technical specification</label>
+                      <Textarea
+                        rows={2}
+                        value={item.technical_specification}
+                        onChange={(e) =>
+                          setItem(i, { technical_specification: e.target.value })
+                        }
+                        placeholder="Dimensions, model, grade, performance requirements…"
                       />
                     </div>
                     <div>
@@ -1147,7 +1273,93 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
             </div>
           )}
 
-          {step === 3 && (
+          {step === 4 && (
+            <div className="space-y-3">
+              <p className="text-sm font-medium">
+                Eligibility requirements (optional)
+              </p>
+              {values.requirements.map((r, i) => (
+                <div
+                  key={i}
+                  className="space-y-2 rounded-xl border border-border/70 p-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold">
+                      Requirement {i + 1}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeList("requirements", i)}
+                      className="text-muted-foreground hover:text-destructive"
+                      aria-label="Remove requirement"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <Select
+                    value={r.requirement_type}
+                    onValueChange={(v) =>
+                      setList("requirements", i, { requirement_type: v })
+                    }
+                  >
+                    <SelectTrigger className="h-9 w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {REQUIREMENT_TYPES.map((o) => (
+                        <SelectItem key={o.value} value={o.value}>
+                          {o.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    value={r.description}
+                    onChange={(e) =>
+                      setList("requirements", i, { description: e.target.value })
+                    }
+                    placeholder="Requirement description"
+                  />
+                  <div className="flex flex-wrap gap-4 text-xs">
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={r.mandatory}
+                        onChange={(e) =>
+                          setList("requirements", i, { mandatory: e.target.checked })
+                        }
+                        className="h-4 w-4"
+                      />
+                      Mandatory
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={r.evidence_required}
+                        onChange={(e) =>
+                          setList("requirements", i, {
+                            evidence_required: e.target.checked,
+                          })
+                        }
+                        className="h-4 w-4"
+                      />
+                      Evidence required
+                    </label>
+                  </div>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => addList("requirements", emptyRequirement())}
+                className="w-full gap-1.5"
+              >
+                <Plus className="h-4 w-4" /> Add requirement
+              </Button>
+            </div>
+          )}
+
+          {step === 5 && (
             <div className="space-y-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
@@ -1167,17 +1379,6 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
-                <div>
-                  <label className={labelClass}>Maximum delivery days</label>
-                  <Input
-                    type="number"
-                    min={0}
-                    value={values.maximum_delivery_days}
-                    onChange={(e) =>
-                      set({ maximum_delivery_days: e.target.value })
-                    }
-                  />
                 </div>
                 <div className="sm:col-span-2">
                   <label className={labelClass}>Payment terms</label>
@@ -1216,6 +1417,59 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
                   />
                 </div>
               </div>
+            </div>
+          )}
+
+          {step === 6 && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className={labelClass}>Delivery</label>
+                  <Select
+                    value={values.do_delivery}
+                    onValueChange={(v) => set({ do_delivery: v })}
+                  >
+                    <SelectTrigger className="h-10 w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DELIVERY_OPTIONS.map((o) => (
+                        <SelectItem key={o.value} value={o.value}>
+                          {o.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className={labelClass}>Delivery deadline</label>
+                  <Input
+                    type="datetime-local"
+                    value={values.delivery_deadline}
+                    onChange={(e) => set({ delivery_deadline: e.target.value })}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className={labelClass}>Delivery location</label>
+                  <Input
+                    value={values.delivery_address}
+                    onChange={(e) => set({ delivery_address: e.target.value })}
+                    placeholder="Delivery address"
+                    maxLength={255}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Maximum delivery days</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={values.maximum_delivery_days}
+                    onChange={(e) =>
+                      set({ maximum_delivery_days: e.target.value })
+                    }
+                  />
+                </div>
+              </div>
               <div className="grid grid-cols-2 gap-3 text-sm">
                 {[
                   "partial_delivery",
@@ -1237,178 +1491,121 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
             </div>
           )}
 
-          {step === 4 && (
-            <div className="space-y-6">
-              <div className="space-y-3">
+          {step === 7 && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
                 <p className="text-sm font-medium">
-                  Eligibility / technical requirements (optional)
+                  Evaluation criteria (weights must total 100%)
                 </p>
-                {values.requirements.map((r, i) => (
-                  <div
-                    key={i}
-                    className="space-y-2 rounded-xl border border-border/70 p-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold">
-                        Requirement {i + 1}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => removeList("requirements", i)}
-                        className="text-muted-foreground hover:text-destructive"
-                        aria-label="Remove requirement"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={loadCategoryTemplate}
+                  disabled={templateLoading || !values.spend_category}
+                  className="gap-1.5"
+                >
+                  {templateLoading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <DownloadCloud className="h-3.5 w-3.5" />
+                  )}
+                  Load category template
+                </Button>
+              </div>
+              {values.evaluation_criteria.map((c, i) => (
+                <div
+                  key={i}
+                  className="space-y-2 rounded-xl border border-border/70 p-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold">
+                      Criterion {i + 1}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeList("evaluation_criteria", i)}
+                      className="text-muted-foreground hover:text-destructive"
+                      aria-label="Remove criterion"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <Input
+                    value={c.name}
+                    onChange={(e) =>
+                      setList("evaluation_criteria", i, { name: e.target.value })
+                    }
+                    placeholder="Criterion name"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={c.weight}
+                      onChange={(e) =>
+                        setList("evaluation_criteria", i, { weight: e.target.value })
+                      }
+                      placeholder="Weight %"
+                    />
                     <Select
-                      value={r.requirement_type}
+                      value={c.scoring_method}
                       onValueChange={(v) =>
-                        setList("requirements", i, { requirement_type: v })
+                        setList("evaluation_criteria", i, { scoring_method: v })
                       }
                     >
                       <SelectTrigger className="h-9 w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {REQUIREMENT_TYPES.map((o) => (
+                        {SCORING_METHODS.map((o) => (
                           <SelectItem key={o.value} value={o.value}>
                             {o.label}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
-                    <Input
-                      value={r.description}
-                      onChange={(e) =>
-                        setList("requirements", i, { description: e.target.value })
-                      }
-                      placeholder="Requirement description"
-                    />
-                    <div className="flex flex-wrap gap-4 text-xs">
-                      <label className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={r.mandatory}
-                          onChange={(e) =>
-                            setList("requirements", i, { mandatory: e.target.checked })
-                          }
-                          className="h-4 w-4"
-                        />
-                        Mandatory
-                      </label>
-                      <label className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={r.evidence_required}
-                          onChange={(e) =>
-                            setList("requirements", i, {
-                              evidence_required: e.target.checked,
-                            })
-                          }
-                          className="h-4 w-4"
-                        />
-                        Evidence required
-                      </label>
-                    </div>
                   </div>
-                ))}
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => addList("requirements", emptyRequirement())}
-                  className="w-full gap-1.5"
-                >
-                  <Plus className="h-4 w-4" /> Add requirement
-                </Button>
-              </div>
-
-              <div className="space-y-3">
-                <p className="text-sm font-medium">
-                  Evaluation criteria (weights must total 100%)
-                </p>
-                {values.evaluation_criteria.map((c, i) => (
-                  <div
-                    key={i}
-                    className="space-y-2 rounded-xl border border-border/70 p-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold">
-                        Criterion {i + 1}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => removeList("evaluation_criteria", i)}
-                        className="text-muted-foreground hover:text-destructive"
-                        aria-label="Remove criterion"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                    <Input
-                      value={c.name}
+                  <Input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={c.minimum_score}
+                    onChange={(e) =>
+                      setList("evaluation_criteria", i, {
+                        minimum_score: e.target.value,
+                      })
+                    }
+                    placeholder="Minimum score (optional, for mandatory criteria)"
+                  />
+                  <label className="flex items-center gap-2 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={c.mandatory}
                       onChange={(e) =>
-                        setList("evaluation_criteria", i, { name: e.target.value })
+                        setList("evaluation_criteria", i, {
+                          mandatory: e.target.checked,
+                        })
                       }
-                      placeholder="Criterion name"
+                      className="h-4 w-4"
                     />
-                    <div className="grid grid-cols-2 gap-2">
-                      <Input
-                        type="number"
-                        min={0}
-                        max={100}
-                        value={c.weight}
-                        onChange={(e) =>
-                          setList("evaluation_criteria", i, { weight: e.target.value })
-                        }
-                        placeholder="Weight %"
-                      />
-                      <Select
-                        value={c.scoring_method}
-                        onValueChange={(v) =>
-                          setList("evaluation_criteria", i, { scoring_method: v })
-                        }
-                      >
-                        <SelectTrigger className="h-9 w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {SCORING_METHODS.map((o) => (
-                            <SelectItem key={o.value} value={o.value}>
-                              {o.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <label className="flex items-center gap-2 text-xs">
-                      <input
-                        type="checkbox"
-                        checked={c.mandatory}
-                        onChange={(e) =>
-                          setList("evaluation_criteria", i, {
-                            mandatory: e.target.checked,
-                          })
-                        }
-                        className="h-4 w-4"
-                      />
-                      Mandatory (pass/fail)
-                    </label>
-                  </div>
-                ))}
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => addList("evaluation_criteria", emptyCriterion())}
-                  className="w-full gap-1.5"
-                >
-                  <Plus className="h-4 w-4" /> Add criterion
-                </Button>
-              </div>
+                    Mandatory (pass/fail)
+                  </label>
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => addList("evaluation_criteria", emptyCriterion())}
+                className="w-full gap-1.5"
+              >
+                <Plus className="h-4 w-4" /> Add criterion
+              </Button>
             </div>
           )}
 
-          {step === 5 && (
+          {step === 8 && (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
                 Optional — attach supporting documents (keep files under 1MB).
@@ -1494,7 +1691,106 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
             </div>
           )}
 
-          {step === 6 && (
+          {step === 9 && (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-border/70 bg-muted/30 p-4 text-sm">
+                <p className="flex items-center gap-2 font-medium">
+                  <Users className="h-4 w-4 text-brand" /> Who sees this tender
+                </p>
+                <p className="mt-1 text-muted-foreground">
+                  {values.procedure === "sealed"
+                    ? `Only your connected clients in ${spendCategoryLabel(
+                        values.spend_category,
+                      )} will be invited.`
+                    : `All suppliers in ${spendCategoryLabel(
+                        values.spend_category,
+                      )} can discover and respond to this tender.`}
+                </p>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Define the location this tender reaches.
+              </p>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={labelClass}>
+                    Region <span className="text-destructive">*</span>
+                  </label>
+                  <Select
+                    value={values.region || undefined}
+                    onValueChange={(v) => set({ region: v, district: "" })}
+                  >
+                    <SelectTrigger className="h-10 w-full">
+                      <SelectValue
+                        placeholder={
+                          regionLoading ? "Loading regions…" : "Select a region"
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {regionLoading ? (
+                        <div className="flex items-center justify-center py-2 text-sm">
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />{" "}
+                          Loading…
+                        </div>
+                      ) : regionChoices.length ? (
+                        regionChoices.map((r) => (
+                          <SelectItem key={r.value} value={r.value}>
+                            {r.label}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <div className="py-2 text-center text-sm text-muted-foreground">
+                          No regions available
+                        </div>
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className={labelClass}>
+                    District <span className="text-destructive">*</span>
+                  </label>
+                  <Select
+                    value={values.district || undefined}
+                    onValueChange={(v) => set({ district: v })}
+                    disabled={!values.region}
+                  >
+                    <SelectTrigger className="h-10 w-full">
+                      <SelectValue
+                        placeholder={
+                          !values.region
+                            ? "Select a region first"
+                            : districtLoading
+                              ? "Loading districts…"
+                              : "Select a district"
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {districtLoading && !districtChoices.length ? (
+                        <div className="flex items-center justify-center py-2 text-sm">
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />{" "}
+                          Loading…
+                        </div>
+                      ) : districtChoices.length ? (
+                        districtChoices.map((d) => (
+                          <SelectItem key={d.value} value={d.value}>
+                            {d.label}
+                          </SelectItem>
+                        ))
+                      ) : (
+                        <div className="py-2 text-center text-sm text-muted-foreground">
+                          No districts available
+                        </div>
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {step === REVIEW_STEP && (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
                 Review your tender before creating it.
@@ -1509,6 +1805,22 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
                   <dd className="text-sm font-medium">
                     {typeChoices.find((o) => o.value === values.tender_type)
                       ?.label || values.tender_type || "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">
+                    Master procurement category
+                  </dt>
+                  <dd className="text-sm font-medium">
+                    {spendCategoryLabel(values.spend_category) || "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Sub-category</dt>
+                  <dd className="text-sm font-medium">
+                    {subCategoryChoices.find(
+                      (o) => o.value === values.sub_category,
+                    )?.label || values.sub_category || "—"}
                   </dd>
                 </div>
                 <div>

@@ -174,7 +174,18 @@ const RFxDetailPage = () => {
             <Row label="Issuing company">{rfx.issuing_company_info}</Row>
             <Row label="Type">{rfx.type}</Row>
             <Row label="Procedure">{rfx.procedure}</Row>
-            <Row label="Spend category">{rfx.spend_category}</Row>
+            <Row label="Master procurement category">
+              {rfx.spend_category}
+            </Row>
+            {rfx.sub_category && (
+              <Row label="Sub-category">{rfx.sub_category}</Row>
+            )}
+            <Row label="Version">{rfx.version || "1.0"}</Row>
+            {rfx.closed_at && (
+              <Row label="Closed">
+                {new Date(rfx.closed_at).toLocaleString()}
+              </Row>
+            )}
             <Row label="Priority">
               {rfx.priority === "urgent" ? "Urgent" : "Non-Urgent"}
             </Row>
@@ -261,7 +272,11 @@ const RFxDetailPage = () => {
 
         {isLeadBuyer && (
           <Section title="Evaluation">
-            <EvaluationPanel kind="rfx" refNum={rfx.ref_num} />
+            <EvaluationPanel
+              kind="rfx"
+              refNum={rfx.ref_num}
+              criteria={rfx.evaluation_criteria || []}
+            />
           </Section>
         )}
 
