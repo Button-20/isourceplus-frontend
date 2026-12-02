@@ -220,7 +220,18 @@ const TenderDetailPage = () => {
             <Row label="Type">{tender.type}</Row>
             <Row label="Procedure">{tender.procedure}</Row>
             <Row label="Method">{tender.method}</Row>
-            <Row label="Supplier market">{tender.spend_category}</Row>
+            <Row label="Master procurement category">
+              {tender.spend_category}
+            </Row>
+            {tender.sub_category && (
+              <Row label="Sub-category">{tender.sub_category}</Row>
+            )}
+            <Row label="Version">{tender.version || "1.0"}</Row>
+            {tender.closed_at && (
+              <Row label="Closed">
+                {new Date(tender.closed_at).toLocaleString()}
+              </Row>
+            )}
             <Row label="Priority">
               {tender.priority === "urgent" ? "Urgent" : "Non-Urgent"}
             </Row>
@@ -310,7 +321,11 @@ const TenderDetailPage = () => {
 
         {isLeadBuyer && (
           <Section title="Evaluation">
-            <EvaluationPanel kind="tender" refNum={tender.ref_num} />
+            <EvaluationPanel
+              kind="tender"
+              refNum={tender.ref_num}
+              criteria={tender.evaluation_criteria || []}
+            />
           </Section>
         )}
 
