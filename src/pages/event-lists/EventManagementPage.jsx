@@ -342,6 +342,23 @@ export default function EventManagementPage({ kind, kindTabs, listContext }) {
     }
   }, [searchParams, setSearchParams, canManage]);
 
+  // Hosted-checkout return fallback: Orchard appends ?status=&exttrid= to the
+  // landing page. Show the outcome and strip the params so the list doesn't
+  // sit on a confusing "not found" state after a payment.
+  useEffect(() => {
+    if (!searchParams.get("exttrid")) return;
+    const statusCode = searchParams.get("status") || "";
+    if (statusCode.startsWith("000")) {
+      toast.success("Payment completed successfully.");
+    } else {
+      toast.error("Payment was not completed. Please try again.");
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete("status");
+    next.delete("exttrid");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
