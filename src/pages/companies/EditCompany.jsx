@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/app.context";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -43,6 +43,8 @@ import { getRegionChoices } from "@/services/api/waitlist.service";
 import { normalizeChoices, prettify } from "@/utils/choices";
 import { compressImage } from "@/utils/compress-image";
 import { apiErrorMessage } from "@/services/lib/api-error";
+import { useFormDraft } from "@/hooks/use-form-draft";
+import DraftRestoreBanner from "@/components/forms/DraftRestoreBanner";
 
 const labelClass = "mb-1 block text-sm font-medium text-foreground";
 const MAX_TOTAL_UPLOAD = 900 * 1024; // keep under the backend's ~1MB request cap
@@ -247,6 +249,28 @@ const EditCompany = () => {
   const [regionLoading, setRegionLoading] = useState(false);
   const [districtChoices, setDistrictChoices] = useState([]);
   const [districtLoading, setDistrictLoading] = useState(false);
+  const { restored, restore, persist, clear: clearDraft } = useFormDraft(
+    "editCompanyFormValues",
+  );
+  const restoredRef = useRef(false);
+
+  // After the company data fetch finishes, merge any saved draft on top
+  // (user edits win over the fresh data) and keep saving while editing.
+  useEffect(() => {
+    if (loading || idLoading || restoredRef.current) return;
+    restoredRef.current = true;
+    const saved = restore();
+    if (saved) {
+      const { location: savedLocation, ...savedValues } = saved;
+      setValues((v) => ({ ...v, ...savedValues }));
+      if (savedLocation) setLocation((l) => ({ ...l, ...savedLocation }));
+      toast.success("Restored your previous company draft.");
+    }
+  }, [loading, idLoading, restore]);
+
+  useEffect(() => {
+    if (!loading && !idLoading && !submitting) persist({ ...values, location });
+  }, [values, location, loading, idLoading, submitting, persist]);
 
   const isSupplier = values.type === "supplier";
   const isBuyer = values.type === "buyer";
@@ -628,6 +652,7 @@ const EditCompany = () => {
       });
       await authAxios.patch(`companies/${companyId}/`, formData);
       toast.success("Company updated successfully!");
+      clearDraft();
       navigate("/dashboard");
     } catch (err) {
       toast.error(apiErrorMessage(err, "Update failed"));
@@ -711,6 +736,8 @@ const EditCompany = () => {
       {/* Form card */}
       <div className="mt-6 rounded-2xl border border-border/70 bg-card p-6 sm:p-8">
         <form onSubmit={handleSubmit} className="space-y-8">
+          {restored && <DraftRestoreBanner onDiscard={clearDraft} />}
+
           {/* Company information */}
           <section className="border-b border-border pb-6">
             <h2 className="mb-4 font-display text-base font-semibold">

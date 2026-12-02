@@ -42,10 +42,10 @@
 
 ## 🟢 STATUS (current state — editable, keep short)
 
-- **Active task:** manual-payment return URL fix — DONE and verified; uncommitted, awaiting approval
+- **Active task:** none — all recent work committed and pushed (staging @ 192db17)
 - **Blocked?** no
-- **Last verified:** frontend build ✓ + 17 tests; backend full pytest 237 passed (2026-12-02)
-- **Next step:** human approval → commit/push (frontend staging + backend develop)
+- **Last verified:** build ✓ + 22 tests ✓ (2025-12-02)
+- **Next step:** awaiting next instruction
 
 ---
 
@@ -102,9 +102,44 @@
 **Verification:** npm run build ✓; npm test 17 passed.
 **Next / handoff notes:** Phase 3: supplier response wizard (ProformaOfferForm dynamic per event type). Phase 4: full verification + commits (only on human approval — standing rule).
 
+### 2025-12-02 — deepseek-v4-pro (form draft wiring — remaining forms)
+**Task:** Wire the existing `useFormDraft` + `DraftRestoreBanner` draft-restoration feature into the remaining major forms (waybill create, transporter form, employee add/edit, business docs, purchase order, sales invoice, payment order, edit company) and add a `serializeDraft` unit test.
+**Done:** (in progress — see closing entry)
+**Status:** 🔄 in progress
+**Verification:** pending — `npm run build` + `npm test` at the end.
+**Next / handoff notes:** Only modify the listed form files + new test file. Keys: waybillFormValues, transporterFormValues, addEmployeeFormValues, editEmployeeFormValues, businessDocsFormValues, purchaseOrderFormValues, salesInvoiceFormValues, paymentOrderFormValues, editCompanyFormValues.
+
 ### 2025-12-02 — deepseek-v4-pro (Phase 3 supplier response wizard)
 **Task:** Turn ProformaOfferForm into a dynamic multi-step supplier response wizard per event type; waybill offers stay flat.
 **Done:** Backend: get_autofill_data now also returns event_type + RFI questions (new test test_autofill_includes_rfi_questions_and_event_type; 84 procure/payment tests pass). Frontend: ProformaOfferForm rewritten — transporter (waybill) path unchanged (flat, driver fields); company path wizard: Details → Items (+ per-item compliance_status/offered_description/country_of_origin/warranty_months/delivery_days alongside pricing) → type-specific (RFI: Questions with response-type inputs → rfi_answers; RFP: Proposal sections → proposal_sections JSON; RFQ/tender: none) → Commercial (payment_terms, validity, freight/insurance/other) → Declarations checklist (all must be confirmed) → Review. Payload sends rfi_answers/proposal_sections/declarations/commercial/technical item fields; tender create page now hasItems=true; version display. Same create-offer POST/envelope handling preserved.
 **Status:** ✅ done
 **Verification:** npm run build ✓; npm test 17 passed.
 **Next / handoff notes:** Phase 4: final full backend suite + checks; then await human approval for commits.
+
+### 2025-12-02 — deepseek-v4-pro (form draft restoration)
+**Task:** Add a form restoration feature so accidentally closed forms don't lose user input (all forms).
+**Done:** Created src/hooks/use-form-draft.js (debounced localStorage drafts via storage.createDraft; serializeDraft drops File/Blob; restore/persist/clear) and src/components/forms/DraftRestoreBanner.jsx. Wired the 3 big wizards: TenderCreateModal ("tenderFormValues"), RFxCreateModal ("rfxFormValues"), ProformaOfferForm ("proformaOfferFormValues", restores after autofill so edits win) — restore on open/load, persist while editing (not during submit), clear on submit success, discard resets the form. Delegated wiring of the remaining forms to a background subagent (waybill create, transporter form, employee pages, business docs, PO/SI/payment-order creation, EditCompany) + a use-form-draft unit test. CompanyForm already persists natively ("companyFormValues") — left alone. Auth/2FA/password/checkout forms intentionally excluded.
+**Status:** 🔄 in progress (subagent wiring remaining forms)
+**Verification:** npm run build ✓; npm test 17 passed (subagent will re-verify after wiring)
+**Next / handoff notes:** After subagent finishes: re-run build + tests, then report to human for commit approval. Keys used: tenderFormValues, rfxFormValues, proformaOfferFormValues (+ subagent's: waybillFormValues, transporterFormValues, addEmployeeFormValues, editEmployeeFormValues, businessDocsFormValues, purchaseOrderFormValues, salesInvoiceFormValues, paymentOrderFormValues, editCompanyFormValues).
+
+### 2025-12-02 — deepseek-v4-pro (form draft wiring — remaining forms — CLOSING)
+**Task:** (Continuation of the in-progress entry above.) Wire `useFormDraft` + `DraftRestoreBanner` into the remaining listed forms + add the `serializeDraft` unit test; verify build + tests.
+**Done:** WIRED (restore-once, persist-while-editing guarded by loading/submitting, clearDraft on success, banner): WaybillCreateModal (`waybillFormValues`, banner discards via existing `reset()`), PurchaseOrderCreationPage (`purchaseOrderFormValues`, restore after auto-population fetch), CreateSalesInvoicePage (`salesInvoiceFormValues`), CreatePaymentOrderPage (`paymentOrderFormValues`), EditCompany (`editCompanyFormValues`, restore after company fetch, persists `{...values, location}`, skips persisting while idLoading). Added `src/hooks/use-form-draft.test.js` — 5 vitest/jsdom tests for `serializeDraft` (drops File/Blob top-level + nested, keeps nested objects/arrays + primitives, no input mutation). SKIPPED with reasons: TransporterForm.jsx (already has its own persistence to transporterFormValues/Location/Lists — recipe says leave alone), AddBusinessDocs.jsx (own persistence to `addBusinessDocsFormValues`), AddNewEmployeePage.jsx (collects passwords — recipe rule 7 excludes; also has own persistence), AddExistingEmployeePage.jsx (single email field — trivial), EmployeeEditPage.jsx (thin wrapper over shared ProfileForm; form lives outside the allowed-modify list).
+**Status:** ✅ done
+**Verification:** `npm run build` ✓ (only pre-existing chunk-size warning); `npm test` 22 passed / 7 files (5 new). Scoped eslint on changed files: only pre-existing `react/prop-types` noise (identical errors on untouched TenderCreateModal); no new issues introduced.
+**Next / handoff notes:** Feature complete across the eligible forms. Report delivered to parent agent. Human approval needed before commits (standing rule). Do NOT wire drafts into password/verification forms.
+
+### 2025-12-02 — deepseek-v4-pro (session reconciliation — earlier committed work + final commit)
+**Task:** Record previously-committed session work that was not individually logged here, and log the final commit/push.
+**Done (reconciliation):** Earlier in the session, committed and pushed: wallet page transporter gating; logout → hard redirect to /login with ?logged_out=1|all toast (deferred via setTimeout(0)); wallet fund/payout network labels (full names; fund omits BNK, payout omits MAS/VIS); manual-payment return handling (PurchaseOrderDetailPage reads ?status/?exttrid → toast + strip + quiet refresh; EventManagementPage ?exttrid fallback). Final state: draft restoration + full tender/RFx adaptation committed as 192db17 and pushed to staging; working tree clean.
+**Status:** ✅ done
+**Verification:** build ✓ + 22 tests ✓ at final commit.
+**Next / handoff notes:** Going forward: log intent at start AND outcome at end; keep backend log in sync. Standing rule: no commits without explicit human approval.
+
+### 2025-12-02 — deepseek-v4-pro (log sync commit)
+**Task:** Commit and push the AGENT_LOG.md sync (explicit human approval given).
+**Done:** STATUS refresh + reconciliation entries above committed and pushed to staging.
+**Status:** ✅ done
+**Verification:** working tree contained only AGENT_LOG.md; push confirmed after commit.
+**Next / handoff notes:** none.

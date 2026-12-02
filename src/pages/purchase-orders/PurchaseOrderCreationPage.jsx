@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/contexts/app.context";
 import { toast } from "sonner";
 import { Loader2, Save, ArrowLeft, AlertCircle, Sparkles } from "lucide-react";
@@ -22,6 +22,8 @@ import {
 import { normalizeChoices } from "@/utils/choices";
 import LineItemsTable from "@/components/detail/LineItemsTable";
 import { apiErrorMessage } from "@/services/lib/api-error";
+import { useFormDraft } from "@/hooks/use-form-draft";
+import DraftRestoreBanner from "@/components/forms/DraftRestoreBanner";
 
 const labelClass = "mb-1 block text-sm font-medium text-foreground";
 
@@ -138,6 +140,27 @@ const PurchaseOrderCreationPage = () => {
   const { redirectUrl } = location.state || {};
 
   const set = (patch) => setFormData((prev) => ({ ...prev, ...patch }));
+
+  const { restored, restore, persist, clear: clearDraft } = useFormDraft(
+    "purchaseOrderFormValues",
+  );
+  const restoredRef = useRef(false);
+
+  // After the auto-population fetch finishes, merge any saved draft on top
+  // (user edits win over the fresh data) and keep saving while editing.
+  useEffect(() => {
+    if (loading || restoredRef.current) return;
+    restoredRef.current = true;
+    const saved = restore();
+    if (saved) {
+      setFormData((v) => ({ ...v, ...saved }));
+      toast.success("Restored your previous purchase order draft.");
+    }
+  }, [loading, restore]);
+
+  useEffect(() => {
+    if (!loading && !submitting) persist(formData);
+  }, [formData, loading, submitting, persist]);
 
   // Load backend enums; keep the hardcoded fallbacks on failure. Defaults are
   // reconciled so each Select always holds a valid option.
@@ -267,6 +290,7 @@ const PurchaseOrderCreationPage = () => {
         : { ...fields, items };
       await authAxios.post(cleanUrl, payload);
       toast.success("Purchase order created successfully!");
+      clearDraft();
       navigate("/dashboard/purchase-orders");
     } catch (err) {
       toast.error(apiErrorMessage(err, "Failed to create purchase order."));
@@ -346,6 +370,8 @@ const PurchaseOrderCreationPage = () => {
         onSubmit={handleSubmit}
         className="space-y-5 rounded-2xl border border-border/70 bg-card p-6"
       >
+        {restored && <DraftRestoreBanner onDiscard={clearDraft} />}
+
         <div>
           <label className={labelClass}>Title</label>
           <Input
