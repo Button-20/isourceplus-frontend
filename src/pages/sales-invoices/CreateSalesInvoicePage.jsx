@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/contexts/app.context";
 import { toast } from "sonner";
 import { Loader2, ArrowLeft, Wallet, Sparkles, Save } from "lucide-react";
@@ -18,6 +18,8 @@ import { getCurrencyChoices } from "@/services/api/choices.service";
 import { normalizeChoices } from "@/utils/choices";
 import LineItemsTable from "@/components/detail/LineItemsTable";
 import { apiErrorMessage } from "@/services/lib/api-error";
+import { useFormDraft } from "@/hooks/use-form-draft";
+import DraftRestoreBanner from "@/components/forms/DraftRestoreBanner";
 
 const labelClass = "mb-1 block text-sm font-medium text-foreground";
 
@@ -84,6 +86,26 @@ const CreateSalesInvoicePage = () => {
   const [autoTotal, setAutoTotal] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const { restored, restore, persist, clear: clearDraft } = useFormDraft(
+    "salesInvoiceFormValues",
+  );
+  const restoredRef = useRef(false);
+
+  // After the auto-population fetch finishes, merge any saved draft on top
+  // (user edits win over the fresh data) and keep saving while editing.
+  useEffect(() => {
+    if (loading || restoredRef.current) return;
+    restoredRef.current = true;
+    const saved = restore();
+    if (saved) {
+      setFormData((v) => ({ ...v, ...saved }));
+      toast.success("Restored your previous sales invoice draft.");
+    }
+  }, [loading, restore]);
+
+  useEffect(() => {
+    if (!loading && !submitting) persist(formData);
+  }, [formData, loading, submitting, persist]);
 
   // Currency enum (GHS, NGN, …) from the backend; fall back to the known set.
   useEffect(() => {
@@ -188,6 +210,7 @@ const CreateSalesInvoicePage = () => {
           ? `Sales invoice created. ${body.message}`
           : "Sales invoice created successfully!",
       );
+      clearDraft();
       navigate(
         refNum
           ? `/dashboard/sales-invoices/${refNum}`
@@ -238,6 +261,8 @@ const CreateSalesInvoicePage = () => {
         onSubmit={handleSubmit}
         className="space-y-5 rounded-2xl border border-border/70 bg-card p-6"
       >
+        {restored && <DraftRestoreBanner onDiscard={clearDraft} />}
+
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label className={labelClass}>Name</label>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/contexts/app.context";
 import { toast } from "sonner";
 import {
@@ -36,6 +36,8 @@ import {
 } from "@/utils/delivery";
 import { apiErrorMessage } from "@/services/lib/api-error";
 import { cn } from "@/lib/utils";
+import { useFormDraft } from "@/hooks/use-form-draft";
+import DraftRestoreBanner from "@/components/forms/DraftRestoreBanner";
 
 const labelClass = "mb-1 block text-sm font-medium text-foreground";
 
@@ -184,6 +186,26 @@ export default function ProformaOfferForm({
   const [extraValueChoices, setExtraValueChoices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const { restored, restore, persist, clear: clearDraft } = useFormDraft(
+    "proformaOfferFormValues",
+  );
+  const restoredRef = useRef(false);
+
+  // After the event autofill loads, merge any saved draft on top (user edits
+  // win over the fresh autofill) and keep saving while editing.
+  useEffect(() => {
+    if (loading || isTransporter || restoredRef.current) return;
+    restoredRef.current = true;
+    const saved = restore();
+    if (saved) {
+      setFormValues((v) => ({ ...v, ...saved }));
+      toast.success("Restored your previous offer draft.");
+    }
+  }, [loading, isTransporter, restore]);
+
+  useEffect(() => {
+    if (!isTransporter && !loading && !submitting) persist(formValues);
+  }, [formValues, isTransporter, loading, submitting, persist]);
 
   // Dynamic wizard steps for company offers; the waybill form stays flat.
   const STEPS = useMemo(() => {
@@ -472,6 +494,7 @@ export default function ProformaOfferForm({
           ? `Proforma invoice created. ${data.message}`
           : "Proforma invoice created successfully!",
       );
+      clearDraft();
       navigate(refNum ? `/dashboard/proforma-invoices/${refNum}` : effectiveBackTo);
     } catch (error) {
       toast.error(apiErrorMessage(error, "Failed to create proforma invoice."));
@@ -1285,6 +1308,10 @@ export default function ProformaOfferForm({
         onSubmit={handleSubmit}
         className="space-y-5 rounded-2xl border border-border/70 bg-card p-6"
       >
+        {!isTransporter && restored && (
+          <DraftRestoreBanner onDiscard={clearDraft} />
+        )}
+
         {!isTransporter && (
           <>
             <div className="flex items-center gap-2 overflow-x-auto">

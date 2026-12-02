@@ -50,6 +50,8 @@ import {
   deliveryFormValue,
 } from "@/utils/delivery";
 import { apiErrorMessage } from "@/services/lib/api-error";
+import { useFormDraft } from "@/hooks/use-form-draft";
+import DraftRestoreBanner from "@/components/forms/DraftRestoreBanner";
 
 // Fallback only — the live list comes from GET spend-category-choices/.
 const SPEND_CATEGORIES = [
@@ -256,6 +258,25 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
   const [methodChoices, setMethodChoices] = useState(METHODS);
   const [procedureChoices, setProcedureChoices] = useState(PROCEDURES);
   const [templateLoading, setTemplateLoading] = useState(false);
+  const { restored, restore, persist, clear: clearDraft } = useFormDraft(
+    "tenderFormValues",
+  );
+
+  // Restore the last draft when the dialog opens, and keep saving while it is
+  // open so an accidental close never loses the work.
+  useEffect(() => {
+    if (!open) return;
+    const saved = restore();
+    if (saved) {
+      setValues((v) => ({ ...v, ...saved }));
+      toast.success("Restored your previous tender draft.");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  useEffect(() => {
+    if (open && !loading) persist(values);
+  }, [values, open, loading, persist]);
 
   // Backend enums (type, method, procedure, spend category, procurement type,
   // priority, unit) load when the dialog opens; each falls back to its
@@ -717,6 +738,7 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
 
       const response = await authAxios.post("/tenders/", data);
       toast.success("Tender created successfully!");
+      clearDraft();
       onCreated?.(response.data);
       close(false);
     } catch (error) {
@@ -738,6 +760,15 @@ export default function TenderCreateModal({ open, onOpenChange, onCreated }) {
             Step {step + 1} of {STEPS.length} — {STEPS[step]}
           </DialogDescription>
         </DialogHeader>
+
+        {restored && (
+          <DraftRestoreBanner
+            onDiscard={() => {
+              clearDraft();
+              reset();
+            }}
+          />
+        )}
 
         {/* Stepper */}
         <div className="flex items-center gap-2 overflow-x-auto">

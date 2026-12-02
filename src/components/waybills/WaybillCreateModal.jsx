@@ -38,6 +38,8 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { apiErrorMessage } from "@/services/lib/api-error";
+import { useFormDraft } from "@/hooks/use-form-draft";
+import DraftRestoreBanner from "@/components/forms/DraftRestoreBanner";
 
 // Fallback only — the live list comes from GET procedure-choices/.
 const PROCEDURES = [
@@ -116,6 +118,25 @@ export default function WaybillCreateModal({ open, onOpenChange, onCreated }) {
   const [procedureChoices, setProcedureChoices] = useState(PROCEDURES);
   // Empty => extra_value renders as a free-text Input (fallback).
   const [extraValueChoices, setExtraValueChoices] = useState([]);
+  const { restored, restore, persist, clear: clearDraft } = useFormDraft(
+    "waybillFormValues",
+  );
+
+  // Restore the last draft when the dialog opens, and keep saving while it is
+  // open so an accidental close never loses the work.
+  useEffect(() => {
+    if (!open) return;
+    const saved = restore();
+    if (saved) {
+      setValues((v) => ({ ...v, ...saved }));
+      toast.success("Restored your previous waybill draft.");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  useEffect(() => {
+    if (open && !loading) persist(values);
+  }, [values, open, loading, persist]);
 
   const set = (patch) => setValues((v) => ({ ...v, ...patch }));
   const setItem = (i, patch) =>
@@ -379,6 +400,7 @@ export default function WaybillCreateModal({ open, onOpenChange, onCreated }) {
 
       await authAxios.post("waybills/", data);
       toast.success("Waybill created successfully!");
+      clearDraft();
       onCreated?.();
       close(false);
     } catch (error) {
@@ -397,6 +419,15 @@ export default function WaybillCreateModal({ open, onOpenChange, onCreated }) {
             Step {step + 1} of {STEPS.length} — {STEPS[step]}
           </DialogDescription>
         </DialogHeader>
+
+        {restored && (
+          <DraftRestoreBanner
+            onDiscard={() => {
+              clearDraft();
+              reset();
+            }}
+          />
+        )}
 
         {/* Stepper */}
         <div className="flex items-center gap-2">
