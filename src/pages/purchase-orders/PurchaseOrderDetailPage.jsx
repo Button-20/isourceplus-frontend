@@ -12,7 +12,7 @@ import {
   Wallet,
   XCircle,
 } from "lucide-react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import QuestionsForum from "@/components/questions/QuestionsForum";
 import FundEscrowModal from "@/components/escrow/FundEscrowModal";
 import EscrowPanel from "@/components/escrow/EscrowPanel";
@@ -60,6 +60,7 @@ const PurchaseOrderDetailPage = () => {
   const isBuyer = party === "buyer";
   const { refNum } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [purchaseOrder, setPurchaseOrder] = useState(null);
   const [escrow, setEscrow] = useState(null);
   const [fundOpen, setFundOpen] = useState(false);
@@ -101,6 +102,26 @@ const PurchaseOrderDetailPage = () => {
   useEffect(() => {
     fetchPurchaseOrder();
   }, [fetchPurchaseOrder]);
+
+  // Hosted-checkout return: Orchard redirects back here with
+  // ?status=<resp_code>&exttrid=<transaction>. Show the outcome and clean the
+  // URL so a refresh doesn't re-toast.
+  useEffect(() => {
+    const exttrid = searchParams.get("exttrid");
+    if (!exttrid) return;
+    const statusCode = searchParams.get("status") || "";
+    if (statusCode.startsWith("000")) {
+      toast.success("Payment successful — the supplier is being paid.");
+    } else {
+      toast.error("Payment was not completed. Please try again.");
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete("status");
+    next.delete("exttrid");
+    setSearchParams(next, { replace: true });
+    // Refresh so the updated PO/payment status is reflected.
+    fetchPurchaseOrder({ quiet: true });
+  }, [searchParams, setSearchParams, fetchPurchaseOrder]);
 
   const handleSendSalesInvoice = async () => {
     if (jobTitle !== "sales manager" && jobTitle !== "logistics manager") {

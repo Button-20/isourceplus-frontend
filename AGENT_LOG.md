@@ -42,10 +42,10 @@
 
 ## 🟢 STATUS (current state — editable, keep short)
 
-- **Active task:** tender/RFx adaptation — ALL PHASES DONE and verified (0 backend foundations, 1 buyer wizards + template page, 2 scoring UI, 3 supplier response wizard, 4 verification); awaiting human approval to commit/push
-- **Blocked?** no (commits intentionally held per standing rule)
-- **Last verified:** backend full pytest 234 passed; manage.py check + makemigrations clean; frontend build ✓ + 17 tests (2026-12-02)
-- **Next step:** human approval → commit + push frontend (staging) and backend (develop) in logical commits
+- **Active task:** manual-payment return URL fix — DONE and verified; uncommitted, awaiting approval
+- **Blocked?** no
+- **Last verified:** frontend build ✓ + 17 tests; backend full pytest 237 passed (2026-12-02)
+- **Next step:** human approval → commit/push (frontend staging + backend develop)
 
 ---
 
