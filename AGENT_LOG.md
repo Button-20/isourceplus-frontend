@@ -42,10 +42,10 @@
 
 ## 🟢 STATUS (current state — editable, keep short)
 
-- **Active task:** none — all recent work committed and pushed (staging @ 192db17)
+- **Active task:** Vercel→Hetzner migration — commit scaffold, generate SSH keypair, prep VPS 157.180.30.81
 - **Blocked?** no
-- **Last verified:** build ✓ + 22 tests ✓ (2025-12-02)
-- **Next step:** awaiting next instruction
+- **Last verified:** npm run build ✓ + server.js smoke test ✓ (2025-12-03)
+- **Next step:** commit+push scaffold → keygen → wait for human to add pubkey + take snapshot
 
 ---
 
@@ -143,3 +143,52 @@
 **Status:** ✅ done
 **Verification:** working tree contained only AGENT_LOG.md; push confirmed after commit.
 **Next / handoff notes:** none.
+
+### 2025-12-03 — deepseek-v4-pro (Q&A: Vercel → Hetzner migration advice)
+**Task:** Answer the human's question: can we migrate the frontend from Vercel to Hetzner without hassle?
+**Done:** Inspected the deploy stack — `vercel.json` + serverless `api/proxy.js` (static dist, 4.5 MB upload cap, no WS proxy) vs. the already-built Node service `server.js` + `render.yaml` (serves dist/, proxies /api + /ws with first-party cookie rewriting, /healthz). Answer delivered in chat: yes — Hetzner Cloud VPS + Docker (Coolify/Dokploy or Caddy) running `server.js` unchanged; zero app-code changes needed.
+**Status:** ✅ done (advisory only; no code changes)
+**Verification:** n/a (no code changes; read-only inspection of deployment files)
+**Next / handoff notes:** If the human approves, next step is scaffolding: Dockerfile (node:20), optional Caddyfile/docker-compose, deploy script, API_TARGET wiring, then DNS cutover — keeping `vercel.json` in place until verified.
+
+### 2025-12-03 — deepseek-v4-pro (clarification: "Hetzner box" = VPS)
+**Task:** Explain what a "Hetzner box" is (follow-up to the migration Q&A).
+**Done:** Answered in chat: a Hetzner Cloud VPS — a self-managed Linux virtual server with root SSH access and a public IP, rented from Hetzner; contrasted with Vercel (managed platform) and Hetzner's other offerings (dedicated/bare metal, Storage Box, web hosting).
+**Status:** ✅ done (advisory only; no code changes)
+**Verification:** n/a
+**Next / handoff notes:** Migration scaffold still pending human go-ahead (see previous entry).
+
+### 2025-12-03 — deepseek-v4-pro (Coolify recommendation — Hetzner VPS confirmed)
+**Task:** Give an opinion on Coolify for the Hetzner migration; human already owns a Hetzner VPS.
+**Done:** Read `.env.example` + `.npmrc` (legacy-peer-deps already global; build-time `VITE_*` vars = VITE_SERVER_URL, VITE_APP_URL, VITE_TURNSTILE_SITE_KEY, VITE_WS_URL, VITE_PRELAUNCH; runtime var = API_TARGET). Recommended Coolify in chat: it fits because server.js is a long-running Node + WS proxy needing auto-TLS, health checks, and Git deploys — everything Coolify automates; caveats noted (RAM overhead ~0.5–1 GB, build-time vs runtime env split, dashboard security).
+**Status:** ✅ done (advisory only; no code changes)
+**Verification:** n/a
+**Next / handoff notes:** On human go-ahead: add Dockerfile + Coolify config notes to the repo (the only scaffold the app needs), then provide VPS-side install + cutover checklist.
+
+### 2025-12-03 — deepseek-v4-pro (Coolify scaffold — START)
+**Task:** Human approved: scaffold the Hetzner/Coolify deployment files — Dockerfile, .dockerignore, and a step-by-step Coolify setup doc.
+**Done:** (in progress — see closing entry) Inputs gathered: `.nvmrc` pins Node 22 (Vite 8 needs ≥22.12); `proxy-ws-auth.js` uses only Node builtins; runtime deps = express + http-proxy-middleware; build-time `VITE_*` vars documented in `.env.example`; `server.js` listens on `PORT` (default 10000) with `/healthz`.
+**Status:** 🔄 in progress
+**Verification:** pending — `npm run build` + Docker build check (if Docker is available in this environment).
+**Next / handoff notes:** Files to create: `Dockerfile` (multi-stage node:22 → node:22-slim), `.dockerignore`, `DEPLOY_COOLIFY.md`. No app code changes.
+
+### 2025-12-03 — deepseek-v4-pro (Coolify scaffold — CLOSING)
+**Task:** (Continuation of the START entry above.) Write the deployment scaffold and verify it.
+**Done:** Created `Dockerfile` (multi-stage: node:22 build → node:22-slim runtime with production deps only, PORT=10000, non-root `node` user, HEALTHCHECK on /healthz) and `.dockerignore` (excludes node_modules, dist, .env*, git). Created `DEPLOY_COOLIFY.md` covering: VPS prerequisites + ufw ports, Coolify install, DNS A record, app creation (Dockerfile build pack, port 10000, /healthz, domain/TLS), the full env-var table (VITE_* build-time vs API_TARGET runtime; VITE_WS_URL left unset so /ws rides the proxy), the Cloudflare Turnstile hostname-lock gotcha, a verification checklist (login cookies, WS, >4.5 MB upload, logout), cutover steps, ongoing ops (backups, unattended-upgrades, dashboard lockdown), and local docker smoke-test commands. No app code changed.
+**Status:** ✅ done
+**Verification:** `npm run build` ✓ (Node v22.13.1; only the pre-existing chunk-size warning). Smoke-tested the exact runtime the container runs (`PORT=10000 node server.js`): `/healthz` → `{"status":"ok"}`, SPA fallback → index.html 200. Docker CLI is not available in this environment, so `docker build` itself could not be run — the Dockerfile steps mirror the commands just verified locally (npm ci with committed .npmrc legacy-peer-deps, npm run build, node server.js). Honest gap: first real `docker build` happens in Coolify; if it fails, check the build log there.
+**Next / handoff notes:** Standing rule: no commits without explicit human approval — files are written but uncommitted. After approval + push, human proceeds on the VPS per DEPLOY_COOLIFY.md. Post-cutover cleanup (later PR, never urgent): delete `vercel.json` + `api/`.
+
+### 2025-12-03 — deepseek-v4-pro (Q&A: interactive VPS migration with SSH access)
+**Task:** Answer whether I could drive the Hetzner/Coolify migration myself if given VPS access.
+**Done:** Answered yes with caveats: I run SSH commands step-by-step via the harness (non-interactive shell, background jobs for long steps), so it's an interactive turn-by-turn loop rather than a live TTY; UI-only Coolify steps (dashboard login, API token) would be handled by a short handoff or via Coolify's API; security hygiene (snapshot first, SSH key not password, least privilege, revoke after) recommended; sandbox approval policy means anything sensitive prompts the human anyway.
+**Status:** ✅ done (advisory only; no code changes)
+**Verification:** n/a
+**Next / handoff notes:** If human opts in: they provide VPS IP + add a generated SSH public key (or drop credentials), I verify connectivity, snapshot, then run the DEPLOY_COOLIFY.md playbook over SSH. Also needs the scaffold committed/pushed (standing approval rule) for Coolify's git source.
+
+### 2025-12-03 — deepseek-v4-pro (Hetzner migration kickoff — START)
+**Task:** Human approved the full migration start: commit the Coolify scaffold, generate an SSH keypair for VPS access (IP 157.180.30.81), human will add the pubkey to the server and take a Hetzner snapshot.
+**Done:** (in progress — see closing entry) Committing Dockerfile + .dockerignore + DEPLOY_COOLIFY.md + this log on `staging`; then ssh-keygen (ed25519) + port-22 reachability check.
+**Status:** 🔄 in progress
+**Verification:** pending — commit/push result, keypair creation, TCP/22 check. (Build/smoke already verified 2025-12-03.)
+**Next / handoff notes:** After human confirms key added + snapshot taken: connect, take stock (RAM/disk/OS/CPU), then install Coolify per DEPLOY_COOLIFY.md. Honest constraint: a Hetzner snapshot is a platform action (console/API) — NOT possible over SSH; flagged to human this turn.
