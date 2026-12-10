@@ -1,0 +1,17 @@
+# Never leak local state into the build context: node_modules, the previous
+# build, git history, and especially .env files (which contain local secrets).
+node_modules
+dist
+.git
+.idea
+.claude
+.vscode
+
+.env
+.env.*
+
+Dockerfile
+.dockerignore
+
+*.log
+coverage
