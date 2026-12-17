@@ -42,10 +42,10 @@
 
 ## 🟢 STATUS (current state — editable, keep short)
 
-- **Active task:** ✅ **Vercel → Hetzner migration COMPLETE — isourceplus.com served from 5.222.98.38 (Coolify)**
-- **Blocked?** no — cleanup checklist open (token revoke, vercel.json/api removal approval, log commits)
-- **Last verified:** apex LE cert ✓; public healthz/index/api 200s ✓; app healthy ✓ (2026-12-10)
-- **Next step:** human approval for repo cleanup commit (delete vercel.json + api/, sync AGENT_LOG commits)
+- **Active task:** none — backend create-offer 500 fix mirrored; logs committed and pushed to staging
+- **Blocked?** no — optional celery healthcheck fix (backend box) awaiting human go-ahead
+- **Last verified:** working tree contained only AGENT_LOG.md; push confirmed (2026-12-17)
+- **Next step:** redeploy backend web container (no migrations); Vercel project removal ~1 week after cutover if desired
 
 ---
 
@@ -318,3 +318,45 @@
 **Status:** ✅ done — cleanup pushed; celery verdict reported (fix offered, awaiting approval)
 **Verification:** push confirmed `7de3b94..64ebdbe` (2 files, 156 deletions); celery logs show hourly task success; healthcheck failure reproduced (curl exit 7)
 **Next / handoff notes:** Optional fix (needs human approval): change celery/beat healthcheck in /opt/plus_backend/docker-compose.yml to `celery -A plus_backend inspect ping --timeout 5` (or curl http://web:8000/... via the shared network) and recreate the two containers. Working tree now clean apart from any further log edits. Vercel project removal still pending on human (~1 week rollback window).
+
+### 2026-12-10 — deepseek-v4-pro (Q&A: deploy branch + auto-deploy state)
+**Task:** Human asked which branch auto-deployment builds from (staging or master).
+**Done:** Answered: Coolify app is configured with `git_branch=staging` (verified in Coolify DB; repo default branch is `master`, which Coolify ignores). Pushes to staging do NOT currently auto-deploy — the app has NO webhook rows in Coolify's DB (public repo → no GitHub App → no auto-registered webhook); deploys are manual (Redeploy in UI or API). Human said "fine for now" — wiring the GitHub manual webhook (Coolify Webhooks → GitHub Settings) remains an optional future step. Also noted: the running container predates commits 64ebdbe/aa9885b; next deploy will include them.
+**Status:** ✅ done (advisory only)
+**Verification:** n/a (read-only checks: git ls-remote --symref, Coolify DB selects)
+**Next / handoff notes:** If human later wants push-to-deploy: generate manual GitHub webhook in Coolify app → add to GitHub repo (JSON, push events). This entry + previous STATUS tweak are uncommitted (standing rule: no commits without approval) — small log-only diff in the working tree.
+
+### 2026-12-10 — deepseek-v4-pro (www subdomain — START, blocked on token)
+**Task:** Human added A record www.isourceplus.com → 5.222.98.38; make it work in the browser.
+**Done:** DNS verified: www.isourceplus.com → 5.222.98.38 (both from my machine and the Coolify box). Cause of the failure: the www hostname is not in the app's fqdn (currently "https://frontend.isourceplus.com,https://isourceplus.com"), so Traefik has no router/cert for it. Fix requires PATCHing the app's domains — BUT the API token is revoked (401 Unauthenticated; human revoked it after cutover as recommended). Blocked on human: either create a new API token, or add the domain in the UI (app → Domains field → add https://www.isourceplus.com → Save; Coolify re-applies proxy config and auto-issues the LE cert).
+**Status:** ⛔ waiting on human (new API token OR one-field UI change)
+**Verification:** DNS ✓; token 401 confirmed; fqdn unchanged.
+**Next / handoff notes:** Once unblocked: add https://www.isourceplus.com to fqdn → restart app (no rebuild needed) → verify cert SAN + public 200 on https://www.isourceplus.com/healthz.
+
+### 2026-12-14 — deepseek-v4-pro (www subdomain — CLOSING)
+**Task:** (Continuation of the START entry above.) Add www.isourceplus.com to the app and make it serve HTTPS.
+**Done:** Human provided a new API token (previous one was revoked). PATCHed domains → fqdn now "https://frontend.isourceplus.com,https://isourceplus.com,https://www.isourceplus.com" and queued an app restart. The restart job stayed "in_progress" and the container was NOT recreated, yet Traefik began routing www (503 → 200) while serving its DEFAULT cert. A `docker restart coolify-proxy` then made Traefik serve the real LE cert it had already obtained: CN=www.isourceplus.com, notBefore Dec 14 12:23 → notAfter Mar 14 2027. Public-internet verification: www healthz 200 TLS-valid, index 200, /api/v1/init/ → csrftoken; apex + test domains unaffected (200).
+**Status:** ✅ done — https://www.isourceplus.com live
+**Verification:** DNS ✓ (www → 5.222.98.38); LE cert CN/SAN www ✓; public 200s ✓; other domains healthy ✓
+**Next / handoff notes:** Optional: set www → non-www redirect (app → Redirect field = "www") if a single canonical host is preferred for SEO. Note: API restart job showed in_progress without recreating the container — the Traefik restart was the effective fix; if future domain additions behave the same, remember this sequence. This entry is uncommitted (standing rule).
+
+### 2026-12-14 — deepseek-v4-pro (landing nav links download HTML — START)
+**Task:** Human reports: on the new Hetzner site, clicking "Sign in", "Use cases", "FAQ" and "Get started" downloads an HTML page instead of navigating.
+**Done:** (in progress — see closing entry) Investigating: fetch live landing HTML + inspect those links' hrefs/attributes; dump response headers (Content-Type/Content-Disposition) for their target URLs; grep the repo source for the nav labels to find the component definitions.
+**Status:** 🔄 in progress
+**Verification:** pending — root cause identified with header evidence.
+**Next / handoff notes:** If it's a repo bug: fix needs human commit approval (standing rule). If server-side (headers/routing): fix on the box directly.
+
+### 2026-12-14 — deepseek-v4-pro (landing nav links download HTML — CLOSING)
+**Task:** (Continuation of the START entry above.) Finish the investigation.
+**Done:** Exonerated every layer: server responses for /login, /signup, /use-cases, /faq on BOTH hosts are clean 200 text/html with no Content-Disposition (browser-like headers tested); source nav markup is pure react-router `<Link>` (no `download` attributes); no service worker exists in the app; the deployed bundle matches current source (labels + no download attrs verified by downloading the live entry chunk and grepping it). Human then reported the cause: a BUTTON WAS HELD DOWN while clicking (Alt+click / long-press → browser's native "download link" behavior). No defect anywhere. Case closed, no changes made.
+**Status:** ✅ done — user error / browser behavior; nothing to fix
+**Verification:** header dumps (8×200 text/html, no disposition) ✓; bundle grep ✓; SW absent ✓
+**Next / handoff notes:** Nothing to fix. If the human ever sees it again: Ctrl/Cmd+Shift+R or incognito first, then check whether a key/long-press is held. This entry is uncommitted (standing rule).
+
+### 2026-12-17 — deepseek-v4-pro (mirror: backend create-offer 500 fix)
+**Task:** (Mirror of ../plus_backend/AGENT_LOG.md.) Backend fix for the `sub_category` ImproperlyConfigured on ProformaInvoiceSerializer (500 on POST create-offer).
+**Done:** Backend-only change (removed the stray Meta field; no migration). Verified no frontend code reads proforma.sub_category — no frontend change needed.
+**Status:** ✅ done (backend fix committed and pushed to develop; this entry committed to staging with it)
+**Verification:** n/a for this repo (backend verification: serializer import + manage.py check + 46 procure tests).
+**Next / handoff notes:** Redeploy the backend web container (no migrations) so the fix goes live; frontend is unaffected.
