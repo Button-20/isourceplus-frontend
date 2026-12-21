@@ -136,12 +136,22 @@ export function CheckboxList({ items, selected, onToggle }) {
 export function LocationPicker({ region, district, onChange }) {
   const [regions, setRegions] = useState([]);
   const [districts, setDistricts] = useState([]);
+  const [regionsLoading, setRegionsLoading] = useState(false);
+  const [districtsLoading, setDistrictsLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    setRegionsLoading(true);
     getDpaRegions()
-      .then((d) => !cancelled && setRegions(d))
-      .catch(() => {});
+      .then((d) => {
+        if (!cancelled) setRegions(d);
+      })
+      .catch(() => {
+        if (!cancelled) setRegions([]);
+      })
+      .finally(() => {
+        if (!cancelled) setRegionsLoading(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -153,9 +163,17 @@ export function LocationPicker({ region, district, onChange }) {
       return;
     }
     let cancelled = false;
+    setDistrictsLoading(true);
     getDpaDistricts(region)
-      .then((d) => !cancelled && setDistricts(d))
-      .catch(() => {});
+      .then((d) => {
+        if (!cancelled) setDistricts(d);
+      })
+      .catch(() => {
+        if (!cancelled) setDistricts([]);
+      })
+      .finally(() => {
+        if (!cancelled) setDistrictsLoading(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -164,20 +182,52 @@ export function LocationPicker({ region, district, onChange }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <F label="Region" required>
-        <Opt
-          value={region}
-          onChange={(v) => onChange({ region: v, district: "" })}
-          options={regions.map((r) => ({ value: r.id, label: r.name }))}
-          placeholder="Select region"
-        />
+        <Select
+          value={region || undefined}
+          onValueChange={(v) => onChange({ region: v, district: "" })}
+          disabled={regionsLoading}
+        >
+          <SelectTrigger>
+            <SelectValue
+              placeholder={regionsLoading ? "Loading regions…" : "Select region"}
+            />
+          </SelectTrigger>
+          <SelectContent>
+            {regions.map((r) => (
+              <SelectItem key={r.id} value={r.id}>
+                {r.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </F>
       <F label="District" required>
-        <Opt
-          value={district}
-          onChange={(v) => onChange({ district: v })}
-          options={districts.map((d) => ({ value: d.id, label: d.name }))}
-          placeholder={region ? "Select district" : "Region first"}
-        />
+        <Select
+          value={district || undefined}
+          onValueChange={(v) => onChange({ district: v })}
+          disabled={!region || districtsLoading}
+        >
+          <SelectTrigger>
+            <SelectValue
+              placeholder={
+                districtsLoading
+                  ? "Loading districts…"
+                  : region
+                    ? districts.length
+                      ? "Select district"
+                      : "No districts available"
+                    : "Region first"
+              }
+            />
+          </SelectTrigger>
+          <SelectContent>
+            {districts.map((d) => (
+              <SelectItem key={d.id} value={d.id}>
+                {d.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </F>
     </div>
   );
@@ -351,7 +401,7 @@ export function SectionPersonal({ app, set }) {
         }
       />
       <div className="grid gap-4 sm:grid-cols-2">
-        <F label="Community / town" required>
+        <F label="Community / town">
           <Input value={app.community ?? ""} onChange={(e) => set({ community: e.target.value })} maxLength={150} />
         </F>
         <F label="Digital / GPS address">

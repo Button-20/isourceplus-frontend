@@ -103,7 +103,6 @@ function validateStep(key, app) {
       if (!app.nationality) missing.push("nationality");
       if (!app.ghana_card_number) missing.push("Ghana Card number");
       if (!app.residential_region || !app.residential_district) missing.push("residential region and district");
-      if (!app.community) missing.push("community");
       if (!app.residential_address) missing.push("residential address");
       break;
     case "education":
