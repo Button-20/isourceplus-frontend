@@ -143,53 +143,66 @@ function Hero({ programme, anyOpen }) {
   return (
     <section id="overview" className="scroll-mt-20 bg-brand-gradient text-brand-foreground">
       <div className="container relative py-20 sm:py-24">
-        <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-sm">
-          <BadgeCheck className="h-4 w-4" /> Join the national agent programme
-        </span>
-        <h1 className="mt-6 max-w-3xl font-display text-3xl font-bold sm:text-5xl">
-          {programme?.programme_name ?? "Become an i-SourcePlus Digital Procurement Agent"}
-        </h1>
-        <p className="mt-4 max-w-2xl text-base text-white/85 sm:text-lg">
-          {programme?.tagline ??
-            "Help businesses in your district find new opportunities"}
-        </p>
-        <p className="mt-2 max-w-2xl text-sm text-white/75">
-          {programme?.description}
-        </p>
-        <p className="mt-4 max-w-2xl text-xs text-white/70">
-          {programme?.status_notes}
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Button
-            asChild={anyOpen}
-            disabled={!anyOpen}
-            size="lg"
-            className={cn(
-              "bg-white text-brand hover:bg-white/90",
-              !anyOpen && "opacity-70",
+        <div className="grid items-center gap-10 lg:grid-cols-2">
+          <div>
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-sm">
+              <BadgeCheck className="h-4 w-4" /> Join the national agent programme
+            </span>
+            <h1 className="mt-6 max-w-3xl font-display text-3xl font-bold sm:text-5xl">
+              {programme?.programme_name ?? "Become an i-SourcePlus Digital Procurement Agent"}
+            </h1>
+            <p className="mt-4 max-w-2xl text-base text-white/85 sm:text-lg">
+              {programme?.tagline ??
+                "Help businesses in your district find new opportunities"}
+            </p>
+            <p className="mt-2 max-w-2xl text-sm text-white/75">
+              {programme?.description}
+            </p>
+            <p className="mt-4 max-w-2xl text-xs text-white/70">
+              {programme?.status_notes}
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button
+                asChild={anyOpen}
+                disabled={!anyOpen}
+                size="lg"
+                className={cn(
+                  "bg-white text-brand hover:bg-white/90",
+                  !anyOpen && "opacity-70",
+                )}
+              >
+                {anyOpen ? (
+                  <Link to="/dpa/apply">Apply Now</Link>
+                ) : (
+                  <span title={INTAKE_STATUS_MESSAGES.tba}>Apply Now</span>
+                )}
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
+              >
+                <Link to="/dpa/login">Login / Continue Application</Link>
+              </Button>
+            </div>
+            {!anyOpen && (
+              <p className="mt-3 text-xs text-white/70">
+                Applications open when an intake is published. See Dates &amp;
+                availability below.
+              </p>
             )}
-          >
-            {anyOpen ? (
-              <Link to="/dpa/apply">Apply Now</Link>
-            ) : (
-              <span title={INTAKE_STATUS_MESSAGES.tba}>Apply Now</span>
-            )}
-          </Button>
-          <Button
-            asChild
-            size="lg"
-            variant="outline"
-            className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
-          >
-            <Link to="/dpa/login">Login / Continue Application</Link>
-          </Button>
+          </div>
+          <div>
+            <img
+              src="/dpa/agents-hero.jpg"
+              alt="Field agents showing a Ghanaian business owner how to use i-SourcePlus on a tablet"
+              width={1100}
+              height={809}
+              className="w-full rounded-2xl border border-white/20 object-cover shadow-2xl"
+            />
+          </div>
         </div>
-        {!anyOpen && (
-          <p className="mt-3 text-xs text-white/70">
-            Applications open when an intake is published. See Dates &amp;
-            availability below.
-          </p>
-        )}
       </div>
     </section>
   );
@@ -700,7 +713,7 @@ function DatesSection({ cohorts }) {
           different times across districts. Times are shown in Ghana time (GMT).
         </p>
 
-        <div className="mt-8 grid gap-4 md:grid-cols-2">
+        <div className="mt-8 grid gap-4 md:grid-cols-3">
           {cohorts.map((c) => {
             const badge = STATUS_BADGES[c.status] ?? STATUS_BADGES.tba;
             const message =
@@ -769,6 +782,28 @@ function DatesSection({ cohorts }) {
               </CardContent>
             </Card>
           )}
+          <Card>
+            <CardContent className="flex h-full flex-col justify-center pt-6">
+              <p className="text-sm font-medium">In partnership with</p>
+              <div className="mt-4 flex items-center gap-5">
+                <img
+                  src="/dpa/nya-logo.png"
+                  alt="National Youth Authority"
+                  className="h-16 w-auto object-contain"
+                  loading="lazy"
+                />
+                <img
+                  src="/dpa/yea-logo.png"
+                  alt="Youth Employment Agency"
+                  className="h-12 w-auto object-contain"
+                  loading="lazy"
+                />
+              </div>
+              <p className="mt-4 text-xs text-muted-foreground">
+                Partner logos appear only where authorised.
+              </p>
+            </CardContent>
+          </Card>
         </div>
         <p className="mt-4 text-xs text-muted-foreground">
           Apply Now is available only for an eligible open intake. Login /

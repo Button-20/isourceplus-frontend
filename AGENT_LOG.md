@@ -453,3 +453,17 @@
 **Status:** ✅ done
 **Verification:** n/a (human-side platform action).
 **Next / handoff notes:** All deployment-hygiene items are now closed. Remaining open item: cycle-2 commit approval + deploy.
+
+### 2026-12-17 — deepseek-v4-pro (DPA cycle 2 — SHIP)
+**Task:** Human approved: commit+push both repos; frontend redeploy on Coolify; human handles backend deploy.
+**Done:** Backend committed `0622a18` and pushed to develop (migration 0003 + dpa code + log). Frontend committed `f72fb13` and pushed to staging (wizard, sections, options data, login flows, service). Coolify redeploy driven over SSH with the API token (kept on the box): deployment `utdntfkrtv4zhozqgttnuivr` finished. Verified on production: fresh bundle (index-CZ-2G6go.js) contains the wizard strings (Save & continue / Submit Application / Application Submitted Successfully, Forgot password); /dpa 200.
+**Status:** ✅ done — backend server deploy remaining (human's part)
+**Verification:** as above; backend suite was 266 passing pre-commit.
+**Next / handoff notes:** Human: backend deploy = git pull develop, `manage.py migrate dpa` (applies 0003), restart web + celery + beat. Until then the wizard's PATCH/submit calls 404 at the proxy — expected sequencing. Security: rotate the Coolify API token when convenient. Mirror in ../plus_backend/AGENT_LOG.md.
+
+### 2026-12-17 — deepseek-v4-pro (DPA landing: hero image + partner logos)
+**Task:** Human provided 3 images: insert the NYA + YEA logos beside the "Recruitment dates and availability" card (top-footer area) and the field-agents photo beside the programme hero header.
+**Done:** Copied + optimised into public/dpa/: nya-logo.png (1080×1080, kept PNG for transparency), yea-logo.png (1519×687), agents-hero.jpg (resampled 1100×809, 168 KB — down from 1.9 MB). Hero now a 2-col grid on lg with the photo beside the header (responsive: stacks on mobile). Dates section grid widened to 3 cols with a "In partnership with" card (NYA + YEA logos) beside the cohort card, plus the "partner logos appear only where authorised" note.
+**Status:** ✅ done (uncommitted — awaiting commit approval)
+**Verification:** npm run build ✓; images present in dist/dpa/; scoped eslint = pre-existing prop-types noise only.
+**Next / handoff notes:** On approval: commit + push staging + Coolify redeploy (same as previous rounds).
