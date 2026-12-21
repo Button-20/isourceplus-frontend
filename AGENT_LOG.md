@@ -467,3 +467,10 @@
 **Status:** ✅ done (uncommitted — awaiting commit approval)
 **Verification:** npm run build ✓; images present in dist/dpa/; scoped eslint = pre-existing prop-types noise only.
 **Next / handoff notes:** On approval: commit + push staging + Coolify redeploy (same as previous rounds).
+
+### 2026-12-17 — deepseek-v4-pro (DPA: partner logos enlarged; route-collision fix)
+**Task:** (1) Enlarge the partner logos a little. (2) Fix a production 301 that appeared on /dpa after the images shipped.
+**Done:** (1) Logos enlarged: NYA h-16→h-24, YEA h-12→h-16 (shipped as f5a5772). (2) Root cause of the 301: express.static with default redirect:true — dist/dpa became a REAL directory (public/dpa images), so GET /dpa 301'd to /dpa/ before the SPA fallback, breaking the client route. Fix: moved assets to public/dpa-assets/ (renames agents-hero.jpg, nya-logo.png, yea-logo.png) and updated the three src= references; no server.js change. Committed + pushed + redeployed.
+**Status:** ✅ done — live on isourceplus.com
+**Verification:** /dpa 200 again after fix; images served from /dpa-assets/ (200). Lesson recorded: never name a public/ asset dir after a client route.
+**Next / handoff notes:** none.

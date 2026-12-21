@@ -195,7 +195,7 @@ function Hero({ programme, anyOpen }) {
           </div>
           <div>
             <img
-              src="/dpa/agents-hero.jpg"
+              src="/dpa-assets/agents-hero.jpg"
               alt="Field agents showing a Ghanaian business owner how to use i-SourcePlus on a tablet"
               width={1100}
               height={809}
@@ -787,13 +787,13 @@ function DatesSection({ cohorts }) {
               <p className="text-sm font-medium">In partnership with</p>
               <div className="mt-4 flex items-center gap-5">
                 <img
-                  src="/dpa/nya-logo.png"
+                  src="/dpa-assets/nya-logo.png"
                   alt="National Youth Authority"
                   className="h-24 w-auto object-contain"
                   loading="lazy"
                 />
                 <img
-                  src="/dpa/yea-logo.png"
+                  src="/dpa-assets/yea-logo.png"
                   alt="Youth Employment Agency"
                   className="h-16 w-auto object-contain"
                   loading="lazy"
