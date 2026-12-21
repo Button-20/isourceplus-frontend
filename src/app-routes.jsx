@@ -128,6 +128,14 @@ import {
   DpaPrivacyNoticePage,
   DpaTermsPage,
 } from "./pages/dpa/DpaLegalPage";
+// DPA admin console
+import DpaAdminGuard from "./components/dpa/DpaAdminGuard";
+import DpaAdminLayout from "./components/dpa/DpaAdminLayout";
+import DpaAdminDashboardPage from "./pages/dpa/admin/DpaAdminDashboardPage";
+import DpaAdminApplicationsPage from "./pages/dpa/admin/DpaAdminApplicationsPage";
+import DpaAdminVerificationsPage from "./pages/dpa/admin/DpaAdminVerificationsPage";
+import DpaAdminAgentsPage from "./pages/dpa/admin/DpaAdminAgentsPage";
+import DpaAdminDeploymentPage from "./pages/dpa/admin/DpaAdminDeploymentPage";
 
 const fullRoutes = [
   { path: "/", element: <LandingPage /> },
@@ -163,6 +171,23 @@ const fullRoutes = [
   { path: "/dpa/support", element: <ContactPage /> },
   { path: "/dpa/privacy-notice", element: <DpaPrivacyNoticePage /> },
   { path: "/dpa/terms", element: <DpaTermsPage /> },
+
+  // DPA admin console (platform staff with a DPA role).
+  {
+    element: <DpaAdminGuard />,
+    children: [
+      {
+        element: <DpaAdminLayout />,
+        children: [
+          { path: "/dpa-admin", element: <DpaAdminDashboardPage /> },
+          { path: "/dpa-admin/applications", element: <DpaAdminApplicationsPage /> },
+          { path: "/dpa-admin/verifications", element: <DpaAdminVerificationsPage /> },
+          { path: "/dpa-admin/agents", element: <DpaAdminAgentsPage /> },
+          { path: "/dpa-admin/deployment", element: <DpaAdminDeploymentPage /> },
+        ],
+      },
+    ],
+  },
 
   {
     element: <ProtectedAuthRoute />,
@@ -452,6 +477,22 @@ const prelaunchRoutes = [
   { path: "/dpa/support", element: <ContactPage /> },
   { path: "/dpa/privacy-notice", element: <DpaPrivacyNoticePage /> },
   { path: "/dpa/terms", element: <DpaTermsPage /> },
+  // Staff console must stay reachable pre-launch too.
+  {
+    element: <DpaAdminGuard />,
+    children: [
+      {
+        element: <DpaAdminLayout />,
+        children: [
+          { path: "/dpa-admin", element: <DpaAdminDashboardPage /> },
+          { path: "/dpa-admin/applications", element: <DpaAdminApplicationsPage /> },
+          { path: "/dpa-admin/verifications", element: <DpaAdminVerificationsPage /> },
+          { path: "/dpa-admin/agents", element: <DpaAdminAgentsPage /> },
+          { path: "/dpa-admin/deployment", element: <DpaAdminDeploymentPage /> },
+        ],
+      },
+    ],
+  },
   { path: "*", element: <Navigate to="/" replace /> },
 ];
 
