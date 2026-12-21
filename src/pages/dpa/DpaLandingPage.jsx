@@ -789,13 +789,13 @@ function DatesSection({ cohorts }) {
                 <img
                   src="/dpa/nya-logo.png"
                   alt="National Youth Authority"
-                  className="h-16 w-auto object-contain"
+                  className="h-24 w-auto object-contain"
                   loading="lazy"
                 />
                 <img
                   src="/dpa/yea-logo.png"
                   alt="Youth Employment Agency"
-                  className="h-12 w-auto object-contain"
+                  className="h-16 w-auto object-contain"
                   loading="lazy"
                 />
               </div>
