@@ -30,7 +30,7 @@ export default function DpaAdminGuard() {
     };
   }, [token]);
 
-  if (!token) return <Navigate to="/login" replace />;
+  if (!token) return <Navigate to="/dpa-admin/login" replace />;
 
   if (state.loading) {
     return (

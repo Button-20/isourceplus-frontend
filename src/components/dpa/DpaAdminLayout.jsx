@@ -15,6 +15,9 @@ const LINKS = [
   { to: "/dpa-admin/verifications", label: "Verification" },
   { to: "/dpa-admin/agents", label: "Agents" },
   { to: "/dpa-admin/deployment", label: "Deployment" },
+  { to: "/dpa-admin/referrals", label: "Referrals" },
+  { to: "/dpa-admin/commissions", label: "Commissions" },
+  { to: "/dpa-admin/payouts", label: "Payouts" },
 ];
 
 export default function DpaAdminLayout() {

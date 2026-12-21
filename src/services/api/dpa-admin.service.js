@@ -2,6 +2,15 @@
 // JWT bearer + CSRF handled automatically).
 import http from "@/services/lib/http";
 
+// Dedicated admin sign-in (email + password only; no Turnstile).
+export async function loginDpaAdmin(email, password) {
+  const { data } = await http.post("dpa/admin-login/", {
+    email: email.trim(),
+    password,
+  });
+  return data;
+}
+
 export async function getDpaAdminMe() {
   const { data } = await http.get("dpa/admin/me/");
   return data;
@@ -93,5 +102,71 @@ export async function assignDpaAgent(id, payload) {
 
 export async function getDpaDeployment() {
   const { data } = await http.get("dpa/admin/deployment/");
+  return data;
+}
+
+// --- Cycle 4: finance admin ---
+
+export async function listDpaAdminReferrals(params) {
+  const { data } = await http.get("dpa/admin/referrals/", { params });
+  return data;
+}
+
+export async function verifyDpaReferral(id, payload) {
+  const { data } = await http.post(`dpa/admin/referrals/${id}/verify/`, payload);
+  return data;
+}
+
+export async function attributeDpaReferralSubscription(id, payload) {
+  const { data } = await http.post(
+    `dpa/admin/referrals/${id}/attribute-subscription/`,
+    payload,
+  );
+  return data;
+}
+
+export async function calculateDpaCommissions(payload) {
+  const { data } = await http.post("dpa/admin/commissions/calculate/", payload);
+  return data;
+}
+
+export async function listDpaAdminCommissions(params) {
+  const { data } = await http.get("dpa/admin/commissions/", { params });
+  return data;
+}
+
+export async function approveDpaCommission(id) {
+  const { data } = await http.post(`dpa/admin/commissions/${id}/approve/`);
+  return data;
+}
+
+export async function rejectDpaCommission(id, reason) {
+  const { data } = await http.post(`dpa/admin/commissions/${id}/reject/`, {
+    reason: reason || "",
+  });
+  return data;
+}
+
+export async function listDpaPayoutBatches() {
+  const { data } = await http.get("dpa/admin/payouts/");
+  return data;
+}
+
+export async function createDpaPayoutBatch(commissionIds) {
+  const { data } = await http.post("dpa/admin/payouts/create/", {
+    commission_ids: commissionIds,
+  });
+  return data;
+}
+
+export async function approveDpaPayoutBatch(id) {
+  const { data } = await http.post(`dpa/admin/payouts/${id}/approve/`);
+  return data;
+}
+
+export async function completeDpaPayoutBatch(id, paymentReference) {
+  const { data } = await http.post(`dpa/admin/payouts/${id}/complete/`, {
+    payment_reference: paymentReference,
+  });
   return data;
 }

@@ -136,6 +136,18 @@ import DpaAdminApplicationsPage from "./pages/dpa/admin/DpaAdminApplicationsPage
 import DpaAdminVerificationsPage from "./pages/dpa/admin/DpaAdminVerificationsPage";
 import DpaAdminAgentsPage from "./pages/dpa/admin/DpaAdminAgentsPage";
 import DpaAdminDeploymentPage from "./pages/dpa/admin/DpaAdminDeploymentPage";
+import DpaAdminLoginPage from "./pages/dpa/admin/DpaAdminLoginPage";
+import DpaAdminReferralsPage from "./pages/dpa/admin/DpaAdminReferralsPage";
+import DpaAdminCommissionsPage from "./pages/dpa/admin/DpaAdminCommissionsPage";
+import DpaAdminPayoutsPage from "./pages/dpa/admin/DpaAdminPayoutsPage";
+// DPA agent workspace
+import DpaAgentGuard from "./components/dpa/DpaAgentGuard";
+import DpaAgentLayout from "./components/dpa/DpaAgentLayout";
+import DpaAgentDashboardPage from "./pages/dpa/agent/DpaAgentDashboardPage";
+import DpaAgentReferralsPage from "./pages/dpa/agent/DpaAgentReferralsPage";
+import DpaAgentCommissionsPage from "./pages/dpa/agent/DpaAgentCommissionsPage";
+import DpaAgentStatementsPage from "./pages/dpa/agent/DpaAgentStatementsPage";
+import DpaAgentPerformancePage from "./pages/dpa/agent/DpaAgentPerformancePage";
 
 const fullRoutes = [
   { path: "/", element: <LandingPage /> },
@@ -172,6 +184,9 @@ const fullRoutes = [
   { path: "/dpa/privacy-notice", element: <DpaPrivacyNoticePage /> },
   { path: "/dpa/terms", element: <DpaTermsPage /> },
 
+  // Dedicated DPA admin sign-in (public; staff-only credentials).
+  { path: "/dpa-admin/login", element: <DpaAdminLoginPage /> },
+
   // DPA admin console (platform staff with a DPA role).
   {
     element: <DpaAdminGuard />,
@@ -184,6 +199,26 @@ const fullRoutes = [
           { path: "/dpa-admin/verifications", element: <DpaAdminVerificationsPage /> },
           { path: "/dpa-admin/agents", element: <DpaAdminAgentsPage /> },
           { path: "/dpa-admin/deployment", element: <DpaAdminDeploymentPage /> },
+          { path: "/dpa-admin/referrals", element: <DpaAdminReferralsPage /> },
+          { path: "/dpa-admin/commissions", element: <DpaAdminCommissionsPage /> },
+          { path: "/dpa-admin/payouts", element: <DpaAdminPayoutsPage /> },
+        ],
+      },
+    ],
+  },
+
+  // DPA agent workspace (approved agents only).
+  {
+    element: <DpaAgentGuard />,
+    children: [
+      {
+        element: <DpaAgentLayout />,
+        children: [
+          { path: "/dpa-agent", element: <DpaAgentDashboardPage /> },
+          { path: "/dpa-agent/referrals", element: <DpaAgentReferralsPage /> },
+          { path: "/dpa-agent/commissions", element: <DpaAgentCommissionsPage /> },
+          { path: "/dpa-agent/statements", element: <DpaAgentStatementsPage /> },
+          { path: "/dpa-agent/performance", element: <DpaAgentPerformancePage /> },
         ],
       },
     ],
@@ -478,6 +513,7 @@ const prelaunchRoutes = [
   { path: "/dpa/privacy-notice", element: <DpaPrivacyNoticePage /> },
   { path: "/dpa/terms", element: <DpaTermsPage /> },
   // Staff console must stay reachable pre-launch too.
+  { path: "/dpa-admin/login", element: <DpaAdminLoginPage /> },
   {
     element: <DpaAdminGuard />,
     children: [
@@ -489,6 +525,25 @@ const prelaunchRoutes = [
           { path: "/dpa-admin/verifications", element: <DpaAdminVerificationsPage /> },
           { path: "/dpa-admin/agents", element: <DpaAdminAgentsPage /> },
           { path: "/dpa-admin/deployment", element: <DpaAdminDeploymentPage /> },
+          { path: "/dpa-admin/referrals", element: <DpaAdminReferralsPage /> },
+          { path: "/dpa-admin/commissions", element: <DpaAdminCommissionsPage /> },
+          { path: "/dpa-admin/payouts", element: <DpaAdminPayoutsPage /> },
+        ],
+      },
+    ],
+  },
+  // DPA agent workspace (approved agents only).
+  {
+    element: <DpaAgentGuard />,
+    children: [
+      {
+        element: <DpaAgentLayout />,
+        children: [
+          { path: "/dpa-agent", element: <DpaAgentDashboardPage /> },
+          { path: "/dpa-agent/referrals", element: <DpaAgentReferralsPage /> },
+          { path: "/dpa-agent/commissions", element: <DpaAgentCommissionsPage /> },
+          { path: "/dpa-agent/statements", element: <DpaAgentStatementsPage /> },
+          { path: "/dpa-agent/performance", element: <DpaAgentPerformancePage /> },
         ],
       },
     ],
