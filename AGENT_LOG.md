@@ -417,3 +417,10 @@
 **Status:** ✅ done — live on isourceplus.com
 **Verification:** npm run build ✓; scoped eslint clean; prod bundle grep ✓.
 **Next / handoff notes:** none (frontend-only). Backend redeploy + admin housekeeping notes from the previous entry still stand.
+
+### 2026-12-17 — deepseek-v4-pro (DPA: Apply Now gating in nav + apply page)
+**Task:** Human reported: the Apply Now button in the /dpa nav stays active even though no recruitment dates are set.
+**Done:** DpaNav now fetches cohort status on mount and renders Apply Now DISABLED (desktop + mobile) with the tooltip "Applications open when an intake is published" unless a published cohort is open/closing_soon — the same server-enforced rule the register API uses; if the status can't be confirmed (e.g. backend not yet deployed) the button fails safe to disabled. ApplyPage additionally shows a "Recruitment is not open yet" notice card (links to dates section + support) when no cohort accepts submissions. Committed `f30d68a`, pushed to staging, redeployed (deployment `y9voaeda50oavatj5z2m3lds`, finished). Verified on production: fresh bundle (index-vS27LcQN.js) contains the gating strings; /dpa 200.
+**Status:** ✅ done — live on isourceplus.com
+**Verification:** npm run build ✓; scoped eslint clean; npm test 22/22; prod bundle grep ✓.
+**Next / handoff notes:** When the backend deploy lands and an admin sets the cohort to open (or timestamps make it open/closing-soon), the nav button and apply flow activate automatically — no frontend change needed.
