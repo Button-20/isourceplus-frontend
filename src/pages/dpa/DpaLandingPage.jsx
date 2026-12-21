@@ -199,7 +199,7 @@ function Hero({ programme, anyOpen }) {
               alt="Field agents showing a Ghanaian business owner how to use i-SourcePlus on a tablet"
               width={1100}
               height={809}
-              className="w-full rounded-2xl border border-white/20 object-cover shadow-2xl"
+              className="w-full object-cover mix-blend-multiply"
             />
           </div>
         </div>
