@@ -42,10 +42,10 @@
 
 ## 🟢 STATUS (current state — editable, keep short)
 
-- **Active task:** none — backend create-offer 500 fix mirrored; logs committed and pushed to staging
-- **Blocked?** no — optional celery healthcheck fix (backend box) awaiting human go-ahead
-- **Last verified:** working tree contained only AGENT_LOG.md; push confirmed (2026-12-17)
-- **Next step:** redeploy backend web container (no migrations); Vercel project removal ~1 week after cutover if desired
+- **Active task:** DPA public portal cycle 1 — BUILT, awaiting commit approval
+- **Blocked?** no — waiting on human approval to commit (standing rule)
+- **Last verified:** backend full pytest 250 passed; frontend build ✓ + 22 tests ✓ (2026-12-17)
+- **Next step:** on approval → commit backend (new dpa app, settings, urls) + frontend (pages/services/routes), then deploy backend web container + redeploy frontend on Coolify
 
 ---
 
@@ -360,3 +360,46 @@
 **Status:** ✅ done (backend fix committed and pushed to develop; this entry committed to staging with it)
 **Verification:** n/a for this repo (backend verification: serializer import + manage.py check + 46 procure tests).
 **Next / handoff notes:** Redeploy the backend web container (no migrations) so the fix goes live; frontend is unaffected.
+
+### 2026-12-17 — deepseek-v4-pro (DPA agent portal docs review — START)
+**Task:** Human uploaded 3 spec docs for a new "iSourcePlus Digital Procurement Agent portal" feature: (1) iSourcePlus Digital Procurement Agent portal.docx, (2) iSourcePlus_DPA_Public_Landing_Page_GUI_Specification.docx, (3) iSourcePlus_DPA_Public_Portal_Copy.docx. Read all three thoroughly and confirm understanding of how they fit together BEFORE any building.
+**Done:** (in progress — see closing entry) Attachments saved read-only under the DSH attachments dir; plan: extract text (+ embedded images where needed), read each fully, produce integrated understanding + clarifying questions. No code changes expected this phase.
+**Status:** 🔄 in progress
+**Verification:** n/a (analysis phase)
+**Next / handoff notes:** Do NOT start implementation until human confirms the shared understanding.
+
+### 2026-12-17 — deepseek-v4-pro (DPA agent portal docs review — CLOSING)
+**Task:** (Continuation of the START entry above.) Finish reading all three docs and produce the integrated understanding.
+**Done:** Read all three docs in full (converted to text in .work/dpa-docs/; wireframe images extracted to .work/dpa-docs/gui-media/ but not visually inspected — current model has no image input, and the spec text is exhaustive). Integrated understanding delivered to human: portal.docx = master spec (whole system: public portal + agent dashboard 14 modules + admin console 15 modules + data model/APIs/business rules); gui-spec.docx = functional zoom of the PUBLIC slice (screens P01–P14) with config-driven content; copy.docx = the approved words for those public screens (HMS approval, Dec 2026). Journey: landing → eligibility/intake check → P09 minimal identity → contact verification → P14 draft → full 12-step form (portal.docx Sections A–O) → status lifecycle → admin review/verification → training/certification (76h; 80/70/80 + 2 supervised onboardings) → activation + Agent ID (iSPLUS-GA-xxxxxx) → district deployment → onboard buyers/suppliers/transporters with referral attribution → 20% commission on qualifying cleared subscriptions → payout batches. Tensions flagged to human: (1) draft-creation timing (GUI spec: draft only after verified contact vs portal.docx: draft at account creation); (2) canonical commission example (copy GHS 60→12 vs portal GHS 100→20 — both config-driven); (3) applicant auth pool vs existing platform accounts; (4) build scope for this cycle; (5) admin config surface for intake/cohort/copy versions; (6) starter-support GHS 500 approval status; (7) day-one cohort dates unknown → ship "Schedule to be announced" states. No code changed.
+**Status:** ✅ done — awaiting human confirmation of understanding + scope decision
+**Verification:** n/a (analysis only; all three docs read end-to-end, 6072+468+146 lines)
+**Next / handoff notes:** Cross-repo build expected (plus_backend Django + this React repo), similar to tender/RFx project. Recommend Phase 1 = public portal (P01–P14 + copy) per docs' own sequencing, with backend cohort/district/configuration foundations first. Do NOT start building until human answers scope questions.
+
+### 2026-12-17 — deepseek-v4-pro (DPA scope decisions — human confirmed)
+**Task:** Record the human's confirmed decisions on the 7 open tensions before planning the build.
+**Done:** Human confirmed: (1) draft is saved at account creation (Doc 1 behaviour; P09 creates account + draft in one flow); (2) public commission example = GHS 100 → GHS 20 (Doc 1); (3) THIS CYCLE = public portal only (P01–P14 + approved copy); full 12-step application form, agent dashboard, and admin console are later cycles; (4) separate applicant user pool with its own OTP (email + mobile) auth; (5) intake/cohort, district availability, eligibility criteria, commission rate, and copy versions start as Django-admin/DB-driven configuration (no custom admin UI yet); (6) day-one ships with "Schedule to be announced" cohort states — no invented dates; (7) GHS 500 starter support hidden initially. Human confirmed the integrated understanding matches.
+**Status:** ✅ done — moving to implementation plan (frontend + backend code surveys launched)
+**Verification:** n/a
+**Next / handoff notes:** Plan will be presented to human for approval before any code. Begin with backend foundations (applicant accounts/OTP, cohort/intake config, geography masters, draft application, enquiry endpoint, config-driven content models) then frontend public pages. Standing rule: no commits without approval. Mirror in ../plus_backend/AGENT_LOG.md.
+
+### 2026-12-17 — deepseek-v4-pro (DPA cycle-1 build — START)
+**Task:** Human APPROVED the phased plan. Implement DPA public portal cycle 1: backend `dpa` app (models, seed data, public APIs, throttles, tests) in plus_backend + frontend public pages P01–P14 in this repo, config-driven, verified, no commits without approval.
+**Done:** (in progress — see closing entry) Plan decisions D1–D10 locked (separate Applicant pool, OTP-only login this cycle, DPA-{year}-{seq:05d} references, /dpa routes, config-driven content seeded with approved copy, TBA cohort states, starter support hidden). Sandbox note: plus_backend is outside the session workspace → backend file writes require per-operation escalation (human approving); strategy = author files in .work/dpa-app staging dir inside the workspace, then copy into plus_backend with a single escalated command, then escalated edits for settings/urls.
+**Status:** 🔄 in progress
+**Verification:** pending (backend check/migrations/pytest; frontend build/test/lint at the end)
+**Next / handoff notes:** Backend first (Phase A/B), then frontend (Phase C), then Phase D verification + commit-approval report. Mirror progress in ../plus_backend/AGENT_LOG.md.
+
+### 2026-12-17 — deepseek-v4-pro (DPA cycle-1 build — CLOSING)
+**Task:** (Continuation of the START entry above.) Complete backend + frontend implementation and verify.
+**Done (backend, plus_backend):** New `dpa` app: 13 models (Region, District, RecruitmentCohort + CohortDistrict, ProgrammeProfile, CommercialTerms, SupportContact, FaqItem, LegalContent, Applicant, AgentApplication, Acknowledgement, Enquiry), enums, admin registrations; migrations 0001 + 0002 (seed: 16 regions + all districts from company enums, 2027 National Intake cohort (TBA), 10 FAQs, privacy notice + terms from approved copy, programme profile, commercial terms GHS 100 → 20% @ 3 months, starter support hidden); settings patched (INSTALLED_APPS + throttle rates dpa_otp/dpa_register/dpa_login/dpa_enquiry) + urls include. APIs: dpa/config/, cohorts/, regions/, districts/, applicants/register/, verify-email/, verify-mobile/, resend-code/, login/request-code/, login/, refresh/, me/application/, enquiries/. Auth = signed tokens (django.core.signing, 1h access/1d refresh) + DpaApplicantAuthentication; OTP 6-digit cache-backed w/ 60s cooldown; Turnstile reused on register/login/enquiry; references DPA-{year}-{seq:05d} / ENQ-{year}-{seq:05d}; generic wording on duplicate/login failures (no enumeration). OTP sends are synchronous (honest cycle-1 tradeoff; celery later). 13 dpa tests; FULL backend suite 250 passed; manage.py check clean; makemigrations --check clean.
+**Done (frontend, this repo):** routes /dpa + 7 sub-pages in app-routes.jsx (fullRoutes AND prelaunchRoutes — recruitment runs pre-launch); src/services/api/dpa.service.js (standalone axios instance so applicant tokens never hit the platform JWT interceptor); src/data/dpa-content.js (approved static copy: responsibilities, process, training, self-check, intake-status messages); components/dpa DpaNav + DpaFooter; pages: DpaLandingPage (P01–P08: hero w/ status-gated Apply, eligibility region/district cascade + self-check, commission example + illustrative calculator, process timeline, training thresholds, FAQ search/accordion, dates/availability with per-status CTAs — all config-driven where DB-backed), ApplyPage (P09: form w/ useFormDraft restore, cohort/region/district selects, checkbox acknowledgements, Turnstile, then email+mobile OTP verification → P14), LoginPage (P10: contact → code → tokens), ApplicationStartedPage (P14), MyApplicationPage (minimal draft view + refresh-on-401 + signout), ContactPage (P11: config support block + enquiry form + ENQ reference), DpaLegalPage (P12/P13: versioned sections from config). .work/ staging dir added to .gitignore.
+**Status:** ✅ done — awaiting commit approval (standing rule)
+**Verification:** backend pytest dpa 13/13 + full suite 250 passed; manage.py check ✓; makemigrations --check ✓; frontend npm run build ✓ (2399 modules); npm test 22/22; scoped eslint = only pre-existing react/prop-types noise (identical to untouched files). NOT yet run: real-browser E2E against the dev backend (dpa endpoints need the dev server + seeded DB — migrations applied to dev DB via manage.py migrate dpa ✓).
+**Next / handoff notes:** On human approval: (1) commit/push backend (develop) + frontend (staging); (2) deploy: backend web container restart (migrations already applied locally — run migrate on server via the deploy process), Coolify redeploy for frontend; (3) admin setup: publish SupportContact details, set cohort status/dates when approved (currently TBA → Apply Now correctly disabled); (4) later cycles: full 12-step application form, password login, agent dashboard, admin console. Mirror in ../plus_backend/AGENT_LOG.md.
+
+### 2026-12-17 — deepseek-v4-pro (DPA: OTP sends → async celery)
+**Task:** Human requested: make OTP sends asynchronous (instead of the synchronous cycle-1 tradeoff).
+**Done:** Added `dpa/tasks.py` with `send_otp_email_task` (send_mail) and `send_otp_sms_task` (Arkesel via notification.utils.send_sms, tenacity retry x3). `dpa/otp.send_code` now dispatches via `.delay()` instead of sending inline. Added `OtpDispatchTests.test_send_code_dispatches_async_tasks` (mocks task delay calls). Also made `PublicConfigTests.test_config_returns_seeded_public_content` self-sufficient (update_or_create) — under `--reuse-db`, TransactionTestCase suites flush migration-seeded rows, which made the test brittle.
+**Status:** ✅ done
+**Verification:** pytest dpa 14/14 passed; manage.py check clean; FULL suite re-run: 251 passed (250 + new dispatch test).
+**Next / handoff notes:** Deploy note: RESTART THE CELERY WORKER containers when shipping (they must import dpa.tasks). The previously-noted `unhealthy` compose healthcheck flag on celery containers is unchanged. Frontend unaffected (no changes).

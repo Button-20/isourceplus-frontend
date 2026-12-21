@@ -28,3 +28,6 @@ test.jsx
 
 # Vercel
 .vercel
+
+# Agent working files (doc conversions, staging)
+.work/

@@ -117,6 +117,18 @@ import { SocialCallbackPage } from "./pages/auth/SocialCallbackPage";
 import { UseCasesPage } from "./pages/public/UseCasesPage";
 import PaymentReceiptVerifyPage from "./pages/payment-receipts/PaymentReceiptVerifyPage";
 
+// DPA (Digital Procurement Agent) public portal
+import DpaLandingPage from "./pages/dpa/DpaLandingPage";
+import ApplyPage from "./pages/dpa/ApplyPage";
+import DpaLoginPage from "./pages/dpa/LoginPage";
+import ApplicationStartedPage from "./pages/dpa/ApplicationStartedPage";
+import MyApplicationPage from "./pages/dpa/MyApplicationPage";
+import ContactPage from "./pages/dpa/ContactPage";
+import {
+  DpaPrivacyNoticePage,
+  DpaTermsPage,
+} from "./pages/dpa/DpaLegalPage";
+
 const fullRoutes = [
   { path: "/", element: <LandingPage /> },
   { path: "/waitlist", element: <WaitlistPage /> },
@@ -141,6 +153,16 @@ const fullRoutes = [
   // Social login (Google/LinkedIn) callback — the backend's exchange-token
   // callback redirects here with a one-time ?code= (or ?error=).
   { path: "/social/callback", element: <SocialCallbackPage /> },
+
+  // DPA (Digital Procurement Agent) public portal — recruitment entry journey.
+  { path: "/dpa", element: <DpaLandingPage /> },
+  { path: "/dpa/apply", element: <ApplyPage /> },
+  { path: "/dpa/login", element: <DpaLoginPage /> },
+  { path: "/dpa/application-started", element: <ApplicationStartedPage /> },
+  { path: "/dpa/application", element: <MyApplicationPage /> },
+  { path: "/dpa/support", element: <ContactPage /> },
+  { path: "/dpa/privacy-notice", element: <DpaPrivacyNoticePage /> },
+  { path: "/dpa/terms", element: <DpaTermsPage /> },
 
   {
     element: <ProtectedAuthRoute />,
@@ -421,6 +443,15 @@ const prelaunchRoutes = [
     path: "/payment-receipts/verify/:receiptNumber",
     element: <PaymentReceiptVerifyPage />,
   },
+  // DPA agent recruitment runs before launch — keep the whole portal open.
+  { path: "/dpa", element: <DpaLandingPage /> },
+  { path: "/dpa/apply", element: <ApplyPage /> },
+  { path: "/dpa/login", element: <DpaLoginPage /> },
+  { path: "/dpa/application-started", element: <ApplicationStartedPage /> },
+  { path: "/dpa/application", element: <MyApplicationPage /> },
+  { path: "/dpa/support", element: <ContactPage /> },
+  { path: "/dpa/privacy-notice", element: <DpaPrivacyNoticePage /> },
+  { path: "/dpa/terms", element: <DpaTermsPage /> },
   { path: "*", element: <Navigate to="/" replace /> },
 ];
 
