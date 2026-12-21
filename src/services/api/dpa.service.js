@@ -79,10 +79,11 @@ export async function requestDpaLoginCode(contact, kind, turnstileToken) {
   return data;
 }
 
-export async function loginApplicant(contact, code, turnstileToken) {
+export async function loginApplicant(contact, code, turnstileToken, password = "") {
   const { data } = await dpaHttp.post("dpa/login/", {
     contact,
-    code,
+    code: code || "",
+    password,
     turnstile_token: turnstileToken || "",
   });
   return data;
@@ -95,9 +96,76 @@ export async function refreshDpaAccess(refresh) {
 
 // --- Authenticated (applicant Bearer) ---------------------------------------
 
+export async function getDpaMe(access) {
+  const { data } = await dpaHttp.get("dpa/me/", {
+    headers: authHeaders(access),
+  });
+  return data;
+}
+
+export async function patchDpaMe(access, payload) {
+  const { data } = await dpaHttp.patch("dpa/me/", payload, {
+    headers: authHeaders(access),
+  });
+  return data;
+}
+
 export async function getMyDpaApplication(access) {
   const { data } = await dpaHttp.get("dpa/me/application/", {
     headers: authHeaders(access),
+  });
+  return data;
+}
+
+export async function patchMyDpaApplication(access, payload) {
+  const { data } = await dpaHttp.patch("dpa/me/application/", payload, {
+    headers: authHeaders(access),
+  });
+  return data;
+}
+
+export async function submitMyDpaApplication(access) {
+  const { data } = await dpaHttp.post(
+    "dpa/me/application/submit/",
+    {},
+    { headers: authHeaders(access) },
+  );
+  return data;
+}
+
+export async function uploadDpaDocument(access, docType, file) {
+  const form = new FormData();
+  form.append("doc_type", docType);
+  form.append("file", file);
+  const { data } = await dpaHttp.post("dpa/me/application/documents/", form, {
+    headers: { ...authHeaders(access), "Content-Type": "multipart/form-data" },
+  });
+  return data;
+}
+
+export async function deleteDpaDocument(access, docId) {
+  await dpaHttp.delete(`dpa/me/application/documents/${docId}/`, {
+    headers: authHeaders(access),
+  });
+}
+
+export async function setDpaPassword(access, payload) {
+  const { data } = await dpaHttp.post("dpa/me/password/", payload, {
+    headers: authHeaders(access),
+  });
+  return data;
+}
+
+export async function requestDpaPasswordReset(contact) {
+  const { data } = await dpaHttp.post("dpa/password/reset-request/", { contact });
+  return data;
+}
+
+export async function confirmDpaPasswordReset(contact, code, newPassword) {
+  const { data } = await dpaHttp.post("dpa/password/reset-confirm/", {
+    contact,
+    code,
+    new_password: newPassword,
   });
   return data;
 }

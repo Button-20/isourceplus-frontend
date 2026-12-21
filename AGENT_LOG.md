@@ -424,3 +424,32 @@
 **Status:** ✅ done — live on isourceplus.com
 **Verification:** npm run build ✓; scoped eslint clean; npm test 22/22; prod bundle grep ✓.
 **Next / handoff notes:** When the backend deploy lands and an admin sets the cohort to open (or timestamps make it open/closing-soon), the nav button and apply flow activate automatically — no frontend change needed.
+
+### 2026-12-17 — deepseek-v4-pro (DPA cycle 2 — START)
+**Task:** Human approved: remove the Vercel project (pending token/dashboard), commit log syncs (done: e66d13e staging, 65f2db2 develop), and BEGIN CYCLE 2: the full 12-step application form (Sections A–O) + password login/reset.
+**Done:** (in progress — see closing entry) Plan: backend first — extend AgentApplication with the full application dataset, add Referee + ApplicationDocument (upload) models, Applicant.password (hashed) + reset endpoints, section-wise PATCH /dpa/me/application/ (server-side draft persistence), POST submit/ with validation + receipt, GET extended summary + completion %. Frontend: rebuild /dpa/application as a 12-step wizard (manual-state + validateStep + useFormDraft pattern like TenderCreateModal; server PATCH per section), documents upload step, Review & Submit + receipt; /dpa/login gains password mode + reset flow. Vercel removal blocked on a token (no CLI/creds on this machine) — awaiting human token or dashboard action.
+**Status:** 🔄 in progress
+**Verification:** pending (backend pytest/check/migrations; frontend build/test/lint at the end)
+**Next / handoff notes:** Mirror in ../plus_backend/AGENT_LOG.md. No commits until the end-of-cycle approval.
+
+### 2026-12-17 — deepseek-v4-pro (DPA cycle 2 — Phase A/B backend DONE)
+**Task:** (Progress entry for the START above.) Backend foundations + APIs for the full application form and password auth.
+**Done:** Migration 0003: AgentApplication extended with the full Sections A–O dataset (personal incl. Ghana Card + residential pair, education, digital skills/equipment JSON, experience flags/competencies, languages, deployment preferences + local knowledge, motivation/commitment JSON, documents declaration + declarations), Applicant.preferred_communication_channel, new Referee + ApplicationDocument models (verified-flow status field), admin inlines. APIs: PATCH /dpa/me/application/ (partial, section-wise, DRAFT-only, district-in-region validation), GET extended summary (completion %, documents, has_password), POST /dpa/me/application/submit/ (REG validations incl. min age from cohort criteria, contact verified, identity doc required, intake open, receipt + idempotency), GET/POST /dpa/me/application/documents/ + DELETE detail (multipart, per-type extension + 5 MB cap), POST /dpa/me/password/ (set/change with current-password guard), POST /dpa/password/reset-request|confirm/ (OTP reset, generic wording), login now accepts password OR code (Django password validators). 15 new tests.
+**Status:** ✅ done (backend) — frontend phases next
+**Verification:** pytest dpa 29/29; manage.py check clean; full suite re-running in background.
+**Next / handoff notes:** Phase C: rebuild /dpa/application as the 12-step wizard. Phase D: password login + reset UI. Deploy note at cycle end: migrate + restart web AND celery (tasks unchanged but shipped together).
+
+### 2026-12-17 — deepseek-v4-pro (DPA cycle 2 — CLOSING)
+**Task:** (Continuation of the cycle-2 START entry.) Complete the full application form + password auth end to end.
+**Done (backend, plus_backend):** Referees nested write (replace-all, max 2, optional) on the application PATCH; new GET/PATCH /dpa/me/ (applicant profile: preferred_communication_channel); login accepts password OR code; password set/change (current-password guard, Django validators) + OTP reset request/confirm with generic wording. dpa tests 31/31; FULL suite 266 passed; check clean.
+**Done (frontend, this repo):** dpa.service.js: getDpaMe/patchDpaMe, patchMyDpaApplication, submitMyDpaApplication, uploadDpaDocument (multipart), deleteDpaDocument, setDpaPassword, request/confirmDpaPasswordReset, loginApplicant now takes optional password. New src/data/dpa-form-options.js (all enum option lists + question banks). New src/components/dpa/DpaApplicationSections.jsx: SectionAccount (channel save + set/change password), SectionPersonal (incl. residential LocationPicker + Ghana Card), SectionEducation, SectionDigital (skills YesNo + equipment), SectionExperience (flags + 8 competency ratings), SectionLanguages, SectionDeployment (deployment type, alternative location, local knowledge), SectionMotivation (5 essays + 6 commitment), SectionReferees (2 optional), SectionDeclarations (10), plus shared F/YesNo/Opt/Rating/CheckboxList/LocationPicker. MyApplicationPage rebuilt as the 12-step wizard: server is source of truth (each Save&Continue PATCHes its section), client-side step validation mirrors the server rules, documents step uploads/replaces/deletes with per-type accept lists, Review & Submit with receipt, submitted read-only view, sign out. LoginPage: password mode toggle + forgot-password reset flow (request code → set new password → auto sign-in).
+**Status:** ✅ done — awaiting commit approval (standing rule)
+**Verification:** backend full pytest 266 passed (dpa 31); manage.py check clean; frontend npm run build ✓; npm test 22/22; scoped eslint = pre-existing react/prop-types noise only.
+**Next / handoff notes:** On approval: commit backend to develop (migration 0003 + dpa code + log) and frontend to staging; deploy = `migrate dpa` + restart web + celery + Coolify redeploy. Open items: Vercel removal still parked (no token/CLI on machine); admin housekeeping unchanged. Mirror in ../plus_backend/AGENT_LOG.md.
+
+### 2026-12-17 — deepseek-v4-pro (housekeeping: Vercel project removed by human)
+**Task:** Record the Vercel cleanup completion.
+**Done:** Human removed the old Vercel project themselves via the Vercel dashboard (no CLI/token exists on this machine). Nothing to do code-wise — `vercel.json` and `api/` were already deleted from the repo in commit 64ebdbe. Vercel rollback window is now fully closed; Hetzner/Coolify is the sole frontend host.
+**Status:** ✅ done
+**Verification:** n/a (human-side platform action).
+**Next / handoff notes:** All deployment-hygiene items are now closed. Remaining open item: cycle-2 commit approval + deploy.
