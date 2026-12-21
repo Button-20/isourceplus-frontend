@@ -195,11 +195,11 @@ function Hero({ programme, anyOpen }) {
           </div>
           <div>
             <img
-              src="/dpa-assets/agents-hero.jpg"
+              src="/dpa-assets/agents-hero.png"
               alt="Field agents showing a Ghanaian business owner how to use i-SourcePlus on a tablet"
               width={1100}
               height={809}
-              className="w-full object-cover mix-blend-multiply brightness-125 saturate-110"
+              className="w-full object-contain"
             />
           </div>
         </div>
