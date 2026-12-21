@@ -42,10 +42,10 @@
 
 ## 🟢 STATUS (current state — editable, keep short)
 
-- **Active task:** DPA public portal cycle 1 — BUILT, awaiting commit approval
-- **Blocked?** no — waiting on human approval to commit (standing rule)
-- **Last verified:** backend full pytest 250 passed; frontend build ✓ + 22 tests ✓ (2026-12-17)
-- **Next step:** on approval → commit backend (new dpa app, settings, urls) + frontend (pages/services/routes), then deploy backend web container + redeploy frontend on Coolify
+- **Active task:** DPA portal shipped — frontend LIVE on isourceplus.com; backend redeploy = human's part
+- **Blocked?** portal content APIs 404 at the proxy until the backend deploy lands (expected sequencing)
+- **Last verified:** backend 251 tests; frontend build/tests ✓; prod /healthz + /dpa 200 with fresh bundle (2026-12-17)
+- **Next step:** human: backend `git pull` + `migrate dpa` + restart web/celery/beat on 157.180.30.81; then admin housekeeping (support contact, cohort dates)
 
 ---
 
@@ -403,3 +403,10 @@
 **Status:** ✅ done
 **Verification:** pytest dpa 14/14 passed; manage.py check clean; FULL suite re-run: 251 passed (250 + new dispatch test).
 **Next / handoff notes:** Deploy note: RESTART THE CELERY WORKER containers when shipping (they must import dpa.tasks). The previously-noted `unhealthy` compose healthcheck flag on celery containers is unchanged. Frontend unaffected (no changes).
+
+### 2026-12-17 — deepseek-v4-pro (DPA ship — commits + frontend deploy)
+**Task:** Human approved shipping: commit+push both repos, Coolify redeploy for the frontend; human handles backend redeployment.
+**Done:** Backend committed `3010a9b` and pushed to develop (dpa app 19 files + settings + urls + AGENT_LOG). Frontend committed `4c0036b` and pushed to staging (14 files: .gitignore, routes, dpa pages/components/service/data + AGENT_LOG). Coolify redeploy driven over SSH with a human-provided API token (kept on the box, never stored in repo/logs): deployment `ctv8oxcsdwbmwa97rsxfzayz` finished from commit 4c0036b. Public verification from outside: https://isourceplus.com/healthz 200, /dpa 200, fresh bundle (index-3qZM9KY6.js) contains DPA content.
+**Status:** ✅ done — backend redeploy remaining (human's part)
+**Verification:** as above; Coolify API v4.7.13, app rebuilt green.
+**Next / handoff notes:** Until the backend deploy lands (git pull develop + `manage.py migrate dpa` + restart web/celery/celery_beat on 157.180.30.81), dpa API calls 404 at the proxy — the landing page shows its error card; expected sequencing, no fix needed. Security hygiene: human should rotate/revoke the Coolify API token now that the deploy is done. Admin housekeeping remains: publish SupportContact details; set cohort dates + status to open when approved. Mirror in ../plus_backend/AGENT_LOG.md.
