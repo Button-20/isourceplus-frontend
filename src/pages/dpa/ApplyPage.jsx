@@ -64,6 +64,7 @@ export default function ApplyPage() {
   const [turnstileKey, setTurnstileKey] = useState(0);
 
   const [cohorts, setCohorts] = useState([]);
+  const [cohortsLoaded, setCohortsLoaded] = useState(false);
   const [regions, setRegions] = useState([]);
   const [districts, setDistricts] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -90,6 +91,9 @@ export default function ApplyPage() {
       })
       .catch((err) => {
         if (!cancelled) toast.error(apiErrorMessage(err, "Couldn't load intake options."));
+      })
+      .finally(() => {
+        if (!cancelled) setCohortsLoaded(true);
       });
     return () => {
       cancelled = true;
@@ -219,6 +223,27 @@ export default function ApplyPage() {
                 application deadline.
               </p>
             </header>
+
+            {cohortsLoaded && !cohorts.length && (
+              <Card className="border-amber-300 dark:border-amber-800">
+                <CardContent className="pt-6 text-sm text-muted-foreground">
+                  <p className="font-medium text-foreground">
+                    Recruitment is not open yet.
+                  </p>
+                  <p className="mt-1">
+                    No intake is currently accepting applications. Check the{" "}
+                    <Link to="/dpa#dates" className="text-brand hover:underline">
+                      recruitment dates and availability
+                    </Link>{" "}
+                    for announcements, or{" "}
+                    <Link to="/dpa/support" className="text-brand hover:underline">
+                      contact Application Support
+                    </Link>
+                    .
+                  </p>
+                </CardContent>
+              </Card>
+            )}
 
             <Card>
               <CardContent className="space-y-4 pt-6">

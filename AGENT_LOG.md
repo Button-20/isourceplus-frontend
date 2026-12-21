@@ -410,3 +410,10 @@
 **Status:** ✅ done — backend redeploy remaining (human's part)
 **Verification:** as above; Coolify API v4.7.13, app rebuilt green.
 **Next / handoff notes:** Until the backend deploy lands (git pull develop + `manage.py migrate dpa` + restart web/celery/celery_beat on 157.180.30.81), dpa API calls 404 at the proxy — the landing page shows its error card; expected sequencing, no fix needed. Security hygiene: human should rotate/revoke the Coolify API token now that the deploy is done. Admin housekeeping remains: publish SupportContact details; set cohort dates + status to open when approved. Mirror in ../plus_backend/AGENT_LOG.md.
+
+### 2026-12-17 — deepseek-v4-pro (homepage nav → DPA portal)
+**Task:** Human requested: add a "Want to be an agent?" nav button on the isourceplus.com homepage that links to /dpa.
+**Done:** Added outlined button in LandingNav (desktop md+ group, between Sign in and the CTA; also in the mobile menu, closes menu on click). Works in both full and prelaunch modes (dpa routes exist in prelaunchRoutes). Committed `c81a76c`, pushed to staging, redeployed on Coolify (deployment `jesyrome2ai63y99ibuv7o2w`, finished from c81a76c). Verified on production: homepage 200, fresh bundle (index-CbmRuA1t.js) contains the button label.
+**Status:** ✅ done — live on isourceplus.com
+**Verification:** npm run build ✓; scoped eslint clean; prod bundle grep ✓.
+**Next / handoff notes:** none (frontend-only). Backend redeploy + admin housekeeping notes from the previous entry still stand.

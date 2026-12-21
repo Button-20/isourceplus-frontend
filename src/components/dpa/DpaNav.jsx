@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import Logo from "@/components/common/Logo";
 import ThemeToggle from "@/components/common/ThemeToggle";
+import { getDpaCohorts } from "@/services/api/dpa.service";
 
 // In-page anchors for the DPA landing sections; routed via /dpa#hash so they
 // work from any of the portal's own pages too.
@@ -37,6 +38,50 @@ function DpaSectionLink({ hash, className, onClick, children }) {
 
 export default function DpaNav() {
   const [open, setOpen] = useState(false);
+  const [applyOpen, setApplyOpen] = useState(false);
+
+  // Apply Now is only active while some published intake accepts submissions
+  // (open or closing soon) — same server-side rule the register API enforces.
+  useEffect(() => {
+    let cancelled = false;
+    getDpaCohorts()
+      .then((cohorts) => {
+        if (cancelled) return;
+        setApplyOpen(
+          cohorts.some((c) => c.status === "open" || c.status === "closing_soon"),
+        );
+      })
+      .catch(() => {
+        /* keep Apply disabled when the status can't be confirmed */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const applyButton = (fullWidth = false) =>
+    applyOpen ? (
+      <Button
+        asChild
+        className={
+          "bg-brand-gradient text-brand-foreground shadow-lg shadow-brand/25 hover:opacity-90" +
+          (fullWidth ? " w-full" : "")
+        }
+      >
+        <Link to="/dpa/apply">Apply Now</Link>
+      </Button>
+    ) : (
+      <Button
+        disabled
+        title="Applications open when an intake is published"
+        className={
+          "bg-brand-gradient text-brand-foreground shadow-lg shadow-brand/25 opacity-70" +
+          (fullWidth ? " w-full" : "")
+        }
+      >
+        Apply Now
+      </Button>
+    );
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/70 backdrop-blur-lg">
@@ -65,12 +110,7 @@ export default function DpaNav() {
           <Button variant="ghost" asChild>
             <Link to="/dpa/login">Login / Continue Application</Link>
           </Button>
-          <Button
-            asChild
-            className="bg-brand-gradient text-brand-foreground shadow-lg shadow-brand/25 hover:opacity-90"
-          >
-            <Link to="/dpa/apply">Apply Now</Link>
-          </Button>
+          {applyButton()}
         </div>
 
         <button
@@ -101,14 +141,9 @@ export default function DpaNav() {
                   Login / Continue
                 </Link>
               </Button>
-              <Button
-                asChild
-                className="flex-1 bg-brand-gradient text-brand-foreground"
-              >
-                <Link to="/dpa/apply" onClick={() => setOpen(false)}>
-                  Apply Now
-                </Link>
-              </Button>
+              <div className="flex-1">
+                {applyButton(true)}
+              </div>
             </div>
           </div>
         </div>
