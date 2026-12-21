@@ -146,9 +146,9 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="font-montserrat">
+    <div className="flex min-h-screen flex-col font-montserrat">
       <DpaNav />
-      <main className="container flex max-w-md flex-col py-16 sm:py-24">
+      <main className="container flex flex-1 max-w-md flex-col py-16 sm:py-24">
         <header className="text-center">
           <h1 className="font-display text-2xl font-bold sm:text-3xl">
             Login / Continue Application
