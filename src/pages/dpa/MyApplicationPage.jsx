@@ -358,9 +358,9 @@ export default function MyApplicationPage() {
 
   if (loading) {
     return (
-      <div className="font-montserrat">
+      <div className="flex min-h-screen flex-col font-montserrat">
         <DpaNav />
-        <main className="container flex items-center gap-2 py-16 text-muted-foreground">
+        <main className="container flex flex-1 items-center gap-2 py-16 text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading your application…
         </main>
         <DpaFooter />
@@ -370,9 +370,9 @@ export default function MyApplicationPage() {
 
   if (app && app.status !== "draft") {
     return (
-      <div className="font-montserrat">
+      <div className="flex min-h-screen flex-col font-montserrat">
         <DpaNav />
-        <main className="container flex max-w-xl flex-col py-12">
+        <main className="container flex flex-1 max-w-xl flex-col py-12">
           <header className="flex items-center justify-between gap-4">
             <h1 className="font-display text-2xl font-bold sm:text-3xl">My Application</h1>
             <Button variant="outline" size="sm" onClick={logout}>Sign out</Button>
@@ -448,9 +448,9 @@ export default function MyApplicationPage() {
   const applicant = app?.applicant ?? {};
 
   return (
-    <div className="font-montserrat">
+    <div className="flex min-h-screen flex-col font-montserrat">
       <DpaNav />
-      <main className="container max-w-3xl py-10">
+      <main className="container flex-1 max-w-3xl py-10">
         <header className="flex items-center justify-between gap-4">
           <div>
             <h1 className="font-display text-2xl font-bold sm:text-3xl">My Application</h1>

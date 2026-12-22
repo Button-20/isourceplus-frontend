@@ -519,3 +519,10 @@
 **Status:** ✅ done — LIVE end to end
 **Verification:** as above; backend suite was 297 passing pre-commit.
 **Next / handoff notes:** Admins sign in at https://isourceplus.com/dpa-admin/login (staff roles assigned in Django admin). Agents see /dpa-agent after approval + activation. Watch items: celery healthcheck flag (cosmetic), Coolify token rotation. The DPA build (cycles 1–4) is now fully shipped.
+
+### 2026-12-22 — deepseek-v4-pro (reconciliation: UI + status-view changes)
+**Task:** Record the unlogged changes shipped after the cycle-4 ship entry.
+**Done:** (1) Homepage "Want to be an agent?" button restyled as the brand-gradient CTA (2654011). (2) /dpa nav + hero "Login / Continue Application" restyled as CTA (67cfea5). (3) Wizard LocationPicker rewritten with the proven raw-Select cascade (loading states, district disabled until region chosen) + Community/town made optional end-to-end (563461f frontend + bedd7f8 backend). (4) District-pick persistence fix: onValueChange now passes the current region along (6b0948d). (5) /dpa/login sticky footer (828bffb). (6) "Go to my agent workspace" button on My Application (2ceaa21; backend payload agent flag 430096b). (7) Read-only STATUS VIEW for all non-draft statuses: dynamic titles/bodies/next-steps, decision reason, workspace CTA (23f05ff; backend decision fields 18e986a). (8) Sticky footer on /dpa/application (all three layouts) — uncommitted.
+**Status:** ✅ done (items 1–7 shipped; item 8 uncommitted)
+**Verification:** per-item builds/tests as noted in the individual turns; frontend 22/22.
+**Next / handoff notes:** Commit + push + redeploy pending for the sticky-footer change and this entry; backend signal (agent auto-creation on approval) + server backfill of agent iSPLUS-GA-000001 pending commit/deploy — see backend log.
