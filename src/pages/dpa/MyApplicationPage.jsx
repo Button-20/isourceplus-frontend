@@ -4,7 +4,7 @@
 // validation and issues the receipt.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CheckCircle2, ChevronLeft, ChevronRight, Loader2, Upload, X } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, Loader2, ShieldX, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 
 import DpaNav from "@/components/dpa/DpaNav";
@@ -95,6 +95,51 @@ const SECTION_FIELDS = {
 
 const hasAll = (obj, keys) => keys.every((k) => k in (obj || {}));
 
+const STATUS_LABELS = {
+  draft: "Draft",
+  submitted: "Submitted",
+  under_review: "Under review",
+  more_info_required: "More information required",
+  shortlisted: "Shortlisted",
+  identity_verification: "Identity verification",
+  approved: "Approved",
+  rejected: "Rejected",
+  withdrawn: "Withdrawn",
+};
+
+const STATUS_VIEW_TITLES = {
+  submitted: "Application Submitted Successfully",
+  under_review: "Application under review",
+  more_info_required: "More information required",
+  shortlisted: "You have been shortlisted",
+  identity_verification: "Identity verification in progress",
+  approved: "Application approved",
+  rejected: "Application not approved",
+  withdrawn: "Application withdrawn",
+};
+
+const STATUS_VIEW_BODY = {
+  under_review: "Our recruitment team is reviewing your application. We will contact you through your registered email or mobile number.",
+  more_info_required: "The recruitment team needs additional information from you. Check your email for instructions, or contact Application Support with your reference.",
+  shortlisted: "You have met the initial criteria. The team may invite you to an interview, assessment or verification.",
+  identity_verification: "We are verifying your identity and documents. This can take a few days.",
+  approved: "Your application has been approved. Complete any outstanding steps (training, deployment) and follow the instructions you receive.",
+  rejected: "Unfortunately your application was not approved. The decision reason is shown below; contact Application Support if you have questions.",
+  withdrawn: "Your application has been withdrawn. Contact Application Support if you would like to reapply in a future intake.",
+};
+
+const STATUS_VIEW_NEXT = {
+  submitted: "Application review and verification",
+  under_review: "Await the review outcome",
+  more_info_required: "Provide the requested information",
+  shortlisted: "Await an interview or assessment invitation",
+  identity_verification: "Await the verification outcome",
+  approved: "Complete any outstanding steps and follow instructions",
+  rejected: "Contact support for next steps",
+  withdrawn: "Check future intakes",
+};
+
+
 function validateStep(key, app) {
   const missing = [];
   switch (key) {
@@ -166,7 +211,6 @@ export default function MyApplicationPage() {
   const [step, setStep] = useState(0);
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [receipt, setReceipt] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -186,7 +230,7 @@ export default function MyApplicationPage() {
         if (cancelled) return;
         setAccess(token);
         setApp(data);
-        setReceipt(data.status === "submitted" ? data : null);
+        
       } catch {
         const tokens = dpaTokenStore.get();
         if (tokens?.refresh) {
@@ -197,7 +241,7 @@ export default function MyApplicationPage() {
             if (cancelled) return;
             setAccess(res.access);
             setApp(data);
-            setReceipt(data.status === "submitted" ? data : null);
+            
           } catch {
             dpaTokenStore.clear();
             navigate("/dpa/login");
@@ -267,8 +311,7 @@ export default function MyApplicationPage() {
     setSubmitting(true);
     try {
       const res = await submitMyDpaApplication(access);
-      setReceipt(res);
-      setApp((a) => ({ ...a, status: "submitted", submitted_at: res.submitted_at }));
+      setApp((a) => ({ ...a, status: res.status, submitted_at: res.submitted_at }));
       toast.success(res.message || "Application submitted.");
       window.scrollTo({ top: 0 });
     } catch (err) {
@@ -325,7 +368,7 @@ export default function MyApplicationPage() {
     );
   }
 
-  if (receipt && app?.status === "submitted") {
+  if (app && app.status !== "draft") {
     return (
       <div className="font-montserrat">
         <DpaNav />
@@ -336,11 +379,17 @@ export default function MyApplicationPage() {
           </header>
           <Card className="mt-6">
             <CardContent className="flex flex-col items-center pt-10 text-center">
-              <CheckCircle2 className="h-14 w-14 text-green-600 dark:text-green-400" />
-              <h2 className="mt-4 font-display text-xl font-bold">Application Submitted Successfully</h2>
+              {app.status === "rejected" ? (
+                <ShieldX className="h-14 w-14 text-red-500 dark:text-red-400" />
+              ) : (
+                <CheckCircle2 className="h-14 w-14 text-green-600 dark:text-green-400" />
+              )}
+              <h2 className="mt-4 font-display text-xl font-bold">
+                {STATUS_VIEW_TITLES[app.status] ?? "Application Status"}
+              </h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                Your application for the i-SourcePlus Digital Procurement Agent
-                Programme has been received.
+                {STATUS_VIEW_BODY[app.status] ??
+                  "Your application for the i-SourcePlus Digital Procurement Agent Programme has been received."}
               </p>
               <dl className="mt-6 w-full space-y-2 text-sm">
                 <div className="flex justify-between">
@@ -349,7 +398,7 @@ export default function MyApplicationPage() {
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">Status</dt>
-                  <dd className="font-medium capitalize">{app.status}</dd>
+                  <dd className="font-medium">{STATUS_LABELS[app.status] ?? app.status}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">Submitted</dt>
@@ -357,15 +406,33 @@ export default function MyApplicationPage() {
                     {app.submitted_at ? new Date(app.submitted_at).toLocaleString() : "—"}
                   </dd>
                 </div>
+                {app.decision_reason && (
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-left text-muted-foreground">Decision</dt>
+                    <dd className="text-right font-medium">{app.decision_reason}</dd>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <dt className="text-muted-foreground">Next step</dt>
-                  <dd className="font-medium">Application review and verification</dd>
+                  <dd className="font-medium">
+                    {STATUS_VIEW_NEXT[app.status] ?? "Application review and verification"}
+                  </dd>
                 </div>
               </dl>
               <p className="mt-4 text-xs text-muted-foreground">
                 You will receive updates through your registered email address
                 or mobile number.
               </p>
+              {app.agent && (
+                <Button
+                  asChild
+                  className="mt-6 w-full bg-brand-gradient text-brand-foreground"
+                >
+                  <Link to="/dpa-agent">
+                    Go to my agent workspace ({app.agent.agent_code})
+                  </Link>
+                </Button>
+              )}
               <Button variant="outline" asChild className="mt-6 w-full">
                 <Link to="/dpa/support">Contact Application Support</Link>
               </Button>
