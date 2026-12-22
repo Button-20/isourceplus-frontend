@@ -204,7 +204,7 @@ export function LocationPicker({ region, district, onChange }) {
       <F label="District" required>
         <Select
           value={district || undefined}
-          onValueChange={(v) => onChange({ district: v })}
+          onValueChange={(v) => onChange({ region, district: v })}
           disabled={!region || districtsLoading}
         >
           <SelectTrigger>
