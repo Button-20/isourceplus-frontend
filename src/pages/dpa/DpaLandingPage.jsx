@@ -180,8 +180,7 @@ function Hero({ programme, anyOpen }) {
               <Button
                 asChild
                 size="lg"
-                variant="outline"
-                className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                className="bg-white text-brand hover:bg-white/90"
               >
                 <Link to="/dpa/login">Login / Continue Application</Link>
               </Button>

@@ -107,7 +107,10 @@ export default function DpaNav() {
 
         <div className="hidden items-center gap-3 md:flex">
           <ThemeToggle />
-          <Button variant="ghost" asChild>
+          <Button
+            asChild
+            className="bg-brand-gradient text-brand-foreground shadow-lg shadow-brand/25 hover:opacity-90"
+          >
             <Link to="/dpa/login">Login / Continue Application</Link>
           </Button>
           {applyButton()}
@@ -136,7 +139,7 @@ export default function DpaNav() {
               </DpaSectionLink>
             ))}
             <div className="mt-2 flex gap-3">
-              <Button variant="outline" asChild className="flex-1">
+              <Button asChild className="flex-1 bg-brand-gradient text-brand-foreground">
                 <Link to="/dpa/login" onClick={() => setOpen(false)}>
                   Login / Continue
                 </Link>
