@@ -62,6 +62,10 @@ export default function LoginPage() {
     try {
       await requestDpaLoginCode(contact.trim(), kind, turnstileToken);
       setSent(true);
+      // The first token was consumed by the request-code verification and
+      // Turnstile tokens are single-use — force a fresh widget + token for
+      // the login step.
+      resetTurnstile();
       toast.info("If this contact is registered, a code has been sent.");
     } catch (err) {
       toast.error(apiErrorMessage(err, "Couldn't send a code."));
@@ -298,9 +302,15 @@ export default function LoginPage() {
                     className="font-mono tracking-widest"
                   />
                 </div>
+                <Turnstile
+                  key={turnstileKey}
+                  onVerify={setTurnstileToken}
+                  onExpire={() => setTurnstileToken("")}
+                  onError={() => setTurnstileToken("")}
+                />
                 <Button
                   type="submit"
-                  disabled={code.length !== 6 || busy}
+                  disabled={code.length !== 6 || busy || !turnstileToken}
                   className="w-full bg-brand-gradient text-brand-foreground"
                 >
                   {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -311,6 +321,7 @@ export default function LoginPage() {
                   onClick={() => {
                     setSent(false);
                     setCode("");
+                    resetTurnstile();
                   }}
                   className="w-full text-center text-xs text-brand hover:underline"
                 >
