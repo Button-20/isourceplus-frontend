@@ -393,7 +393,17 @@ export default function MyApplicationPage() {
               · {app.completion_percent ?? 0}% complete
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={logout}>Sign out</Button>
+          <div className="flex items-center gap-2">
+            {app.agent && (
+              <Button
+                asChild
+                className="bg-brand-gradient text-brand-foreground"
+              >
+                <Link to="/dpa-agent">Go to my agent workspace</Link>
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={logout}>Sign out</Button>
+          </div>
         </header>
 
         {/* Step indicator */}
