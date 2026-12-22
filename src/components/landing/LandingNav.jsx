@@ -62,7 +62,10 @@ export default function LandingNav() {
               <Link to="/login">Sign in</Link>
             </Button>
           )}
-          <Button variant="outline" asChild>
+          <Button
+            asChild
+            className="bg-brand-gradient text-brand-foreground shadow-lg shadow-brand/25 hover:opacity-90"
+          >
             <Link to="/dpa">Want to be an agent?</Link>
           </Button>
           <Button
@@ -99,7 +102,10 @@ export default function LandingNav() {
                   <Link to="/login">Sign in</Link>
                 </Button>
               )}
-              <Button variant="outline" asChild>
+              <Button
+                asChild
+                className="bg-brand-gradient text-brand-foreground"
+              >
                 <Link to="/dpa" onClick={() => setOpen(false)}>
                   Want to be an agent?
                 </Link>

@@ -512,3 +512,10 @@
 **Status:** ✅ done — awaiting commit approval (standing rule)
 **Verification:** backend dpa 60/60; manage.py check clean; full suite re-running in background; frontend build ✓; npm test 22/22; scoped eslint = prop-types noise only.
 **Next / handoff notes:** On approval: commit backend to develop + frontend to staging; deploy = migrate dpa (0005) + restart web + celery (signals live in the web/worker processes) + Coolify redeploy. Reminder: cycle-4 commit approval still pending too — these changes bundle with it. Mirror in ../plus_backend/AGENT_LOG.md.
+
+### 2026-12-17 — deepseek-v4-pro (cycle 4 SHIP)
+**Task:** Human approved shipping cycle 4.
+**Done:** Backend `f27d978` on develop; frontend `5fe32f4` on staging; Coolify redeployed + verified (/dpa-admin/login + /dpa-agent 200; bundle contains the new sign-in page). Human deployed the backend server themselves — verified externally: POST /api/v1/dpa/admin-login/ → 401 (endpoint live), GET /api/v1/dpa/agent/me/ → 401 (endpoint live).
+**Status:** ✅ done — LIVE end to end
+**Verification:** as above; backend suite was 297 passing pre-commit.
+**Next / handoff notes:** Admins sign in at https://isourceplus.com/dpa-admin/login (staff roles assigned in Django admin). Agents see /dpa-agent after approval + activation. Watch items: celery healthcheck flag (cosmetic), Coolify token rotation. The DPA build (cycles 1–4) is now fully shipped.
