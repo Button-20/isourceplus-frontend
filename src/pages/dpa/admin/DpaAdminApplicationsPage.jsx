@@ -319,12 +319,15 @@ export default function DpaAdminApplicationsPage() {
                   {detail.application.assigned_officer_email ?? "unassigned"})
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
-                  <Select value={officerId} onValueChange={setOfficerId}>
+                  <Select
+                    value={officerId || "__none__"}
+                    onValueChange={(v) => setOfficerId(v === "__none__" ? "" : v)}
+                  >
                     <SelectTrigger className="w-72">
                       <SelectValue placeholder="Choose a staff member" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">Unassign</SelectItem>
+                      <SelectItem value="__none__">Unassign</SelectItem>
                       {staff.map((s) => (
                         <SelectItem key={s.id} value={s.id}>
                           {s.email}
